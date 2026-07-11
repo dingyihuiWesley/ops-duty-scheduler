@@ -1,0 +1,9 @@
+# 环境变量（含数据库密码）
+.env
+files-mentioned-by-the-user-docx/.env
+
+# macOS metadata
+__MACOSX/
+
+# Node
+node_modules/

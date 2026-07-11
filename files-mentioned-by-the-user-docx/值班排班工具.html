@@ -1,0 +1,4036 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运营值班排班工具</title>
+  <style>
+    :root {
+      --ink: #254e7a;
+      --muted: #6f8ea7;
+      --line: rgba(157, 194, 215, 0.58);
+      --line-soft: rgba(197, 224, 238, 0.64);
+      --panel: rgba(255, 255, 255, 0.58);
+      --glass: rgba(255, 255, 255, 0.48);
+      --glass-strong: rgba(255, 255, 255, 0.76);
+      --page: #f5f9fb;
+      --blue: #5280ac;
+      --blue-soft: rgba(197, 224, 238, 0.54);
+      --green: #7fcdb8;
+      --green-soft: rgba(196, 238, 226, 0.38);
+      --amber: #e3b66f;
+      --amber-soft: rgba(248, 224, 183, 0.38);
+      --red: #c9779b;
+      --red-soft: rgba(246, 218, 230, 0.48);
+      --teal: #7ebce1;
+      --violet: #b5a6d4;
+      --cream: #f3f2ea;
+      --shadow: 0 14px 34px rgba(37, 78, 122, 0.08);
+      --glass-shadow: 0 16px 36px rgba(37, 78, 122, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      --inner-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      --radius: 9px;
+      --page-gutter: clamp(18px, 2.4vw, 36px);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { overflow-x: hidden; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 16% 0%, rgba(126, 188, 225, 0.22), transparent 34%),
+        radial-gradient(circle at 82% 10%, rgba(190, 232, 219, 0.18), transparent 30%),
+        linear-gradient(180deg, #fbfdfe 0, #f4f9fc 220px, #eef7fa 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea { font: inherit; }
+
+    button {
+      border: 1px solid rgba(82, 128, 172, 0.28);
+      border-radius: 8px;
+      background: linear-gradient(180deg, #7ebce1, #5280ac);
+      color: #fff;
+      min-height: 30px;
+      padding: 0 12px;
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(37, 78, 122, 0.08), 0 8px 18px rgba(126, 188, 225, 0.2), var(--inner-shadow);
+      transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(0); }
+
+    button.secondary {
+      background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(245,247,250,0.72));
+      border-color: var(--line);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(33, 43, 54, 0.05), var(--inner-shadow);
+      backdrop-filter: blur(14px) saturate(125%);
+    }
+
+    button.danger {
+      background: linear-gradient(180deg, #d99ab8, #c9779b);
+      border-color: rgba(201, 119, 155, 0.24);
+      box-shadow: 0 1px 2px rgba(37, 78, 122, 0.08), 0 8px 18px rgba(201, 119, 155, 0.14), var(--inner-shadow);
+    }
+
+    button:disabled, input:disabled, select:disabled, textarea:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.64);
+      color: var(--ink);
+      min-height: 30px;
+      padding: 5px 8px;
+      outline: none;
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.025);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(126, 188, 225, 0.64);
+      box-shadow: 0 0 0 3px rgba(126, 188, 225, 0.18);
+      background: rgba(255,255,255,0.9);
+    }
+
+    textarea { resize: vertical; min-height: 56px; }
+
+    label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px var(--page-gutter);
+      background: rgba(248, 250, 252, 0.72);
+      border-bottom: 1px solid rgba(210, 218, 228, 0.66);
+      box-shadow: 0 10px 28px rgba(46,55,68,0.06);
+      backdrop-filter: blur(22px) saturate(130%);
+      -webkit-backdrop-filter: blur(22px) saturate(130%);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .title-block h1 { margin: 0; font-size: 20px; line-height: 1.16; font-weight: 700; letter-spacing: 0; }
+    .title-block p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+
+    .title-block { flex: 0 1 auto; min-width: 220px; }
+    .top-actions { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+    .unlock { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .unlock-form { display: none; align-items: end; gap: 8px; }
+    .unlock.expanded .unlock-form, .unlock.unlocked .unlock-form { display: flex; }
+    .unlock.unlocked .unlock-form > div, .unlock.unlocked #unlockBtn, .unlock.expanded #manageUnlockBtn { display: none; }
+    .unlock button { min-width: 58px; }
+    .manage-unlock-btn { min-width: 86px; }
+
+    .lock-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 10px;
+      background: #ededf0;
+      color: var(--muted);
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .lock-state.open { background: var(--green-soft); color: var(--green); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      gap: 12px;
+      padding: 14px var(--page-gutter) 18px;
+      width: 100%;
+      max-width: none;
+      min-width: 0;
+      margin: 0 auto;
+    }
+
+    .stack { display: grid; gap: 12px; align-content: start; min-width: 0; position: relative; }
+    .right-sidebar { position: fixed; inset: 0; z-index: 80; display: none; align-items: start; justify-content: end; padding: 74px var(--page-gutter) 24px; background: rgba(37,78,122,0.08); backdrop-filter: blur(10px) saturate(115%); -webkit-backdrop-filter: blur(10px) saturate(115%); }
+    .right-sidebar.open { display: flex; }
+    .right-sidebar .panel { width: min(430px, calc(100vw - var(--page-gutter) * 2)); max-height: calc(100vh - 98px); display: flex; flex-direction: column; }
+    .right-sidebar .panel-body { max-height: none; overflow: auto; background: rgba(248,250,252,0.42); }
+    .panel.is-collapsed .panel-body { display: none; }
+    .unit-head { display: inline-grid; gap: 1px; line-height: 1.12; }
+    .unit-head span { color: var(--muted); font-size: 10px; font-weight: 600; }
+
+    .management-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .panel {
+      min-width: 0;
+      max-width: 100%;
+      background: var(--panel);
+      border: 1px solid rgba(210, 218, 228, 0.66);
+      border-radius: 11px;
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(20px) saturate(125%);
+      -webkit-backdrop-filter: blur(20px) saturate(125%);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line-soft);
+      background: linear-gradient(180deg, rgba(255,255,255,0.64), rgba(246,248,251,0.48));
+      backdrop-filter: blur(18px) saturate(125%);
+      -webkit-backdrop-filter: blur(18px) saturate(125%);
+    }
+
+    .panel-head h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: 0; }
+    .panel-title { display: grid; gap: 2px; }
+    .panel-title small { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .panel-body { min-width: 0; padding: 12px; }
+    .schedule-panel { min-width: 0; max-width: 100%; overflow: visible; position: relative; z-index: 1; }
+    .schedule-panel .panel-body,
+    .schedule-panel .table-wrap,
+    .schedule-panel .chart-panel { min-width: 0; max-width: 100%; position: relative; z-index: 1; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .field-row { display: grid; gap: 10px; margin-bottom: 12px; }
+
+    .staff-table-wrap {
+      overflow: auto;
+      border: 1px solid rgba(210,218,228,0.64);
+      border-radius: 11px;
+      background: rgba(255,255,255,0.54);
+      box-shadow: var(--inner-shadow);
+      backdrop-filter: blur(18px) saturate(125%);
+      -webkit-backdrop-filter: blur(18px) saturate(125%);
+      padding: 8px;
+    }
+
+    .staff-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .staff-filter-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    button.staff-chip {
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border-color: rgba(190,198,208,0.72);
+      background: rgba(255,255,255,0.52);
+      color: #4c5667;
+      box-shadow: none;
+      font-size: 12px;
+    }
+    button.staff-chip:hover:not(:disabled) { transform: none; border-color: rgba(126,188,225,0.38); background: rgba(255,255,255,0.78); }
+    button.staff-chip.active { color: var(--blue); background: var(--blue-soft); border-color: rgba(126,188,225,0.34); font-weight: 700; }
+    .staff-count-note { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+    .staff-info-table { min-width: 100%; width: 100%; font-size: 12px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+    .staff-info-table th, .staff-info-table td { min-width: 42px; height: auto; padding: 5px 7px; vertical-align: middle; border-right: 0; border-bottom: 1px solid rgba(232,232,237,0.72); }
+    .staff-info-table input, .staff-info-table select { min-height: 28px; padding: 3px 7px; font-size: 12px; border-radius: 8px; }
+    .staff-info-table textarea { height: 40px; min-height: 40px; max-height: 40px; padding: 5px 8px; font-size: 12px; line-height: 1.35; border-radius: 8px; resize: none; overflow: auto; }
+    .staff-info-table th { background: rgba(247,248,250,0.54); color: #5d6878; font-size: 11px; font-weight: 650; }
+    .staff-info-table .name-col { width: 112px; }
+    .staff-info-table .role-col { width: 104px; }
+    .staff-info-table .desc-col { width: auto; text-align: left; }
+    .staff-info-table .shift-allow-col { width: 70px; min-width: 70px; max-width: 70px; text-align: center; }
+    .staff-info-table .status-col { width: 72px; min-width: 72px; max-width: 72px; text-align: center; }
+    .staff-info-table .action-col { width: 44px; min-width: 44px; max-width: 44px; text-align: center; }
+    .staff-info-table .stat-col { min-width: 56px; }
+    .staff-field-text { width: 100%; display: inline-flex; align-items: center; padding: 4px 7px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--ink); text-align: left; cursor: text; overflow: hidden; box-shadow: none; }
+    .staff-field-text:hover:not(:disabled), .staff-field-text:focus-visible { transform: none; border-color: rgba(126,188,225,0.38); background: rgba(255,255,255,0.72); box-shadow: 0 0 0 3px rgba(126,188,225,0.14); outline: none; }
+    .staff-name-text { min-height: 30px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .staff-desc-text { height: 40px; align-items: flex-start; color: #4c5667; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
+    .staff-role-text { min-height: 30px; justify-content: center; color: #2f3a4a; font-weight: 650; white-space: nowrap; }
+    .staff-name-input { font-weight: 650; }
+    .shift-allow-label { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; cursor: pointer; }
+    .shift-allow-label input { width: 16px; min-height: 16px; accent-color: var(--blue); cursor: pointer; }
+    button.role-tag, button.status-badge { display: inline-flex; align-items: center; justify-content: center; min-height: 24px; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; white-space: nowrap; border: 1px solid transparent; box-shadow: none; }
+    button.role-tag:hover:not(:disabled), button.status-badge:hover:not(:disabled) { transform: none; }
+    button.role-tag-现场运营 { color: #4f9e8d; background: rgba(196,238,226,0.38); border-color: rgba(127,205,184,0.24); }
+    button.role-tag-线上运营 { color: var(--blue); background: var(--blue-soft); border-color: rgba(126,188,225,0.24); }
+    button.role-tag-自由人 { color: #8f7fb6; background: rgba(226,218,243,0.42); border-color: rgba(181,166,212,0.22); }
+    button.status-badge { min-width: 46px; color: #4f9e8d; background: var(--green-soft); border-color: rgba(127,205,184,0.24); cursor: pointer; }
+    button.status-badge.paused { color: var(--red); background: var(--red-soft); border-color: rgba(201,119,155,0.22); }
+    button.staff-delete-btn { width: 28px; min-width: 28px; min-height: 28px; padding: 0; color: #7f8794; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: transparent; border-color: transparent; box-shadow: none; }
+    .staff-delete-btn svg { width: 15px; height: 15px; stroke: currentColor; }
+    .staff-delete-btn:hover:not(:disabled) { color: var(--red); border-color: rgba(201,119,155,0.24); background: var(--red-soft); }
+    .staff-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .staff-actions button { min-height: 30px; }
+    .staff-actions .secondary { background: #fff; }
+
+    .rest-entry-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .rest-entry-row .rest-note-field,
+    .rest-entry-row .rest-actions {
+      grid-column: 1 / -1;
+    }
+
+    .rest-entry-row .rest-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .role-pill {
+      display: inline-flex;
+      border-radius: 999px;
+      padding: 2px 7px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .role-现场运营 { background: var(--green); }
+    .role-线上运营 { background: var(--blue); }
+    .role-自由人 { background: var(--violet); }
+
+    .desc { color: var(--muted); font-size: 12px; white-space: pre-wrap; }
+    .rest-list { margin-top: 12px; display: grid; gap: 0; }
+    .rest-record { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; padding: 10px 0 11px; border-top: 1px solid rgba(232,232,237,0.78); }
+    .rest-record:first-child { border-top-color: rgba(126,188,225,0.18); }
+    .rest-record::before { content: ""; position: absolute; left: 5px; top: 21px; bottom: -1px; width: 1px; background: rgba(210,210,215,0.82); }
+    .rest-record:last-child::before { display: none; }
+    .rest-dot { width: 11px; height: 11px; margin-top: 5px; border-radius: 999px; background: #fff; border: 2px solid rgba(126,188,225,0.72); box-shadow: 0 0 0 3px rgba(126,188,225,0.14); position: relative; z-index: 1; }
+    .rest-record-main { min-width: 0; }
+    .rest-record-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+    .rest-record-title { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 7px; font-weight: 700; font-size: 12px; color: var(--ink); }
+    .rest-record-title time { color: #3f4856; }
+    .rest-person { color: var(--ink); }
+    .rest-hours-badge { display: inline-flex; align-items: center; min-height: 20px; padding: 1px 7px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .rest-record-detail { margin-top: 7px; padding: 8px 9px; border-radius: 9px; background: rgba(248,250,252,0.56); border: 1px solid rgba(223,228,235,0.62); color: var(--muted); line-height: 1.45; backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%); }
+    .rest-delete-btn { width: 30px; min-width: 30px; min-height: 28px; padding: 0; color: #7f8794; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; background: transparent; border-color: transparent; box-shadow: none; }
+    .rest-delete-btn svg { width: 15px; height: 15px; stroke: currentColor; }
+    .rest-delete-btn:hover:not(:disabled) { transform: none; color: var(--red); background: var(--red-soft); border-color: rgba(201,119,155,0.22); }
+    .rules-editor { min-height: 150px; line-height: 1.55; }
+
+    .month-bar {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px;
+      background: var(--glass);
+      border: 1px solid rgba(210,218,228,0.66);
+      border-radius: var(--radius);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(20px) saturate(125%);
+      -webkit-backdrop-filter: blur(20px) saturate(125%);
+    }
+
+    .month-tools { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+    .schedule-toolbar { align-items: end; background: rgba(248,250,252,0.58); position: relative; z-index: 40; border-radius: 11px 11px 0 0; }
+    .schedule-toolbar .panel-title { flex: 1 1 260px; min-width: 220px; }
+    .table-tools { flex: 1 1 420px; min-width: 0; display: flex; align-items: end; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .table-tools .month-field { flex: 0 1 170px; min-width: 140px; }
+    .table-tools button { min-height: 30px; }
+    .export-menu { position: relative; z-index: 50; }
+    .export-menu-panel {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      display: none;
+      min-width: 118px;
+      padding: 5px;
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      background: rgba(255,255,255,0.78);
+      box-shadow: var(--glass-shadow);
+      backdrop-filter: blur(18px) saturate(125%);
+      -webkit-backdrop-filter: blur(18px) saturate(125%);
+      z-index: 999;
+    }
+    .export-menu.open .export-menu-panel { display: grid; gap: 4px; }
+    .export-menu-panel button { justify-content: flex-start; width: 100%; box-shadow: none; }
+    .table-hint { margin-left: auto; color: rgba(111,142,167,0.72); font-size: 11px; white-space: nowrap; align-self: center; }
+    button.danger-outline {
+      color: var(--red);
+      background: rgba(255,255,255,0.52);
+      border-color: rgba(201,119,155,0.34);
+      box-shadow: none;
+    }
+    button.danger-outline:hover:not(:disabled) { transform: none; background: var(--red-soft); }
+    .date-note { color: var(--muted); font-size: 12px; }
+
+    .duty-rest-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(260px, 1fr); gap: 12px; align-items: stretch; }
+    .duty-rest-row > .panel { height: 100%; }
+
+    .summary-strip { display: grid; grid-template-columns: minmax(260px, 1.1fr) minmax(360px, 2fr); gap: 10px; margin-bottom: 10px; align-items: stretch; }
+    .metric { border: 1px solid rgba(210,218,228,0.64); border-radius: 10px; background: rgba(255,255,255,0.54); padding: 10px; box-shadow: var(--inner-shadow); min-height: 70px; backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
+    .metric b { display: block; font-size: 20px; line-height: 1.05; margin-top: 4px; }
+    .metric span { color: var(--muted); font-size: 11px; }
+    .metric-list { margin-top: 7px; color: var(--muted); font-size: 11px; line-height: 1.35; word-break: break-word; }
+    .metric.selected-duty { background: linear-gradient(180deg, rgba(255,255,255,0.68), rgba(197,224,238,0.46)); border-color: rgba(126,188,225,0.28); }
+    .metric.selected-duty.ok,
+    .metric.selected-duty.issue { border-color: rgba(126,188,225,0.28); background: linear-gradient(180deg, rgba(255,255,255,0.68), rgba(197,224,238,0.46)); }
+    .selected-duty-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .selected-duty-head > div { min-width: 0; }
+    .selected-duty-action { min-height: 28px; padding: 0 10px; font-size: 12px; white-space: nowrap; box-shadow: none; }
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
+    .metric.compact { min-height: 70px; }
+    .metric.compact b { font-size: 19px; }
+    .alert-strip { margin-top: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(201,119,155,0.22); background: rgba(246,218,230,0.46); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
+    .alert-strip.is-clear { border-color: rgba(127,205,184,0.22); background: rgba(196,238,226,0.34); }
+    .alert-count { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--red-soft); color: var(--red); font-size: 20px; font-weight: 800; }
+    .alert-strip.is-clear .alert-count { background: var(--green-soft); color: var(--green); }
+    .alert-title { font-weight: 700; font-size: 12px; }
+    .alert-detail { margin-top: 2px; color: var(--muted); font-size: 11px; line-height: 1.4; word-break: break-word; }
+    .alert-body { min-width: 0; }
+    .alert-toggle { margin-top: 6px; min-height: 24px; padding: 0 8px; font-size: 11px; box-shadow: none; }
+    .alert-list { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 5px; }
+    .alert-person { display: inline-flex; align-items: center; min-height: 22px; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.62); border: 1px solid rgba(201,119,155,0.18); color: #8f4d69; font-size: 11px; font-weight: 600; }
+
+    .schedule-legend { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; padding: 8px 10px; border: 1px solid rgba(223,228,235,0.58); border-radius: 10px; background: rgba(255,255,255,0.32); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
+    .legend-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 11px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .legend-swatch { width: 16px; height: 16px; border-radius: 5px; border: 1px solid rgba(210,210,215,0.9); background: #fff; display: inline-block; }
+    .legend-today { box-shadow: inset 0 0 0 2px rgba(126,188,225,0.76); background: var(--blue-soft); }
+    .legend-invalid { background: var(--red-soft); border-color: rgba(201,119,155,0.3); box-shadow: inset 0 -3px 0 rgba(201,119,155,0.42); }
+    .legend-editable { background: rgba(197,224,238,0.34); border-color: rgba(126,188,225,0.28); }
+
+    .table-wrap { width: 100%; min-width: 0; max-width: 100%; overflow: auto; scrollbar-gutter: stable; max-height: calc(100vh - 238px); border-top: 1px solid rgba(223,228,235,0.46); position: relative; background: rgba(255,255,255,0.28); border-radius: 0 0 12px 12px; backdrop-filter: blur(18px) saturate(120%); -webkit-backdrop-filter: blur(18px) saturate(120%); }
+    table { border-collapse: separate; border-spacing: 0; min-width: 900px; width: 100%; font-size: 12px; }
+    .table-wrap > table { width: max-content; min-width: 100%; }
+    th, td { border-right: 1px solid rgba(210,224,235,0.32); border-bottom: 1px solid rgba(210,224,235,0.4); padding: 4px 5px; min-width: 36px; height: 30px; text-align: center; background: rgba(255,255,255,0.38); }
+
+    .chart-panel { border-top: 1px solid var(--line); padding: 12px 14px 14px; background: linear-gradient(180deg, rgba(255,255,255,0.58), rgba(248,250,252,0.46)); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
+    .chart-head { display: flex; justify-content: space-between; gap: 12px; align-items: start; margin-bottom: 10px; }
+    .chart-head h3 { margin: 0; font-size: 15px; }
+    .chart-head p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
+    .chart-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px 12px; color: var(--muted); font-size: 11px; }
+    .chart-legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .chart-legend i { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+    .legend-early { background: var(--teal); }
+    .legend-mid { background: #e4a5bc; }
+    .legend-late { background: var(--blue); }
+    .legend-weekend { background: var(--amber); }
+    .legend-duty { background: var(--violet); }
+    .legend-rest { background: var(--red); }
+    #trendChart { display: block; width: 100%; min-height: 320px; }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+      background: rgba(248,252,254,0.9);
+      color: #2b3645;
+      font-weight: 700;
+      box-shadow: 0 1px 0 rgba(184,193,204,0.72), 0 3px 10px rgba(0,0,0,0.035);
+    }
+
+    .sticky-name {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      width: 88px;
+      min-width: 88px;
+      max-width: 88px;
+      text-align: center;
+      vertical-align: middle;
+      background: rgba(248,252,254,0.68);
+      font-weight: 700;
+      box-shadow: 1px 0 0 rgba(184,193,204,0.76), 8px 0 14px rgba(0,0,0,0.025);
+    }
+
+    thead .sticky-name { z-index: 16; background: rgba(248,252,254,0.94); }
+
+    .sticky-shift {
+      position: sticky;
+      left: 88px;
+      z-index: 4;
+      width: 52px;
+      min-width: 52px;
+      max-width: 52px;
+      background: rgba(248,252,254,0.68);
+      font-weight: 700;
+      box-shadow: 1px 0 0 rgba(184,193,204,0.76), 8px 0 14px rgba(0,0,0,0.025);
+    }
+
+    thead .sticky-shift { z-index: 16; background: rgba(248,252,254,0.94); }
+    .weekend { background: rgba(248,224,183,0.16); }
+    .today { box-shadow: inset 0 0 0 2px rgba(126,188,225,0.64); background: rgba(197,224,238,0.34) !important; }
+    .date-cell { cursor: pointer; }
+    .date-cell:hover { background: rgba(197,224,238,0.48); }
+    .selected-date { box-shadow: inset 0 0 0 2px rgba(126,188,225,0.5); background: rgba(197,224,238,0.38) !important; }
+    .invalid-day { background: var(--red-soft) !important; box-shadow: inset 0 -2px 0 rgba(201,119,155,0.38); }
+    thead .invalid-day { color: var(--red); box-shadow: inset 0 -3px 0 rgba(201,119,155,0.56), 0 1px 0 rgba(184,193,204,0.72); }
+
+    .shift-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 19px; padding: 0 6px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 10.5px; }
+    .mark-早 { background: var(--teal); }
+    .mark-中 { background: #e4a5bc; }
+    .mark-晚 { background: var(--blue); }
+    .mark-晚2 { background: var(--violet); }
+    .mark-上 { background: var(--green); }
+    .mark-下 { background: var(--amber); }
+    .shift-edit {
+      width: 44px;
+      min-height: 24px;
+      height: 24px;
+      padding: 1px 3px;
+      border-radius: 7px;
+      background: rgba(255,255,255,0.9);
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .editable-duty { background: rgba(255,255,255,0.66); }
+    .editable-duty:hover { box-shadow: inset 0 0 0 1px rgba(126,188,225,0.3); background: rgba(197,224,238,0.46); }
+    .editing-duty { background: rgba(197,224,238,0.62); }
+    .rest-hours { color: var(--red); font-weight: 700; }
+    .person-break td { border-top: 1px solid rgba(184,193,204,0.78); }
+
+    .summary-col { min-width: 40px; max-width: 46px; padding: 3px 4px; background: rgba(248,252,254,0.44); font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+    .warn-cell { color: var(--red); background: var(--red-soft); box-shadow: inset 0 -2px 0 rgba(201,119,155,0.38); }
+    .staff-info-table tr.warn-cell td { background: rgba(246,218,230,0.38); }
+    .muted { color: var(--muted); }
+    .empty { padding: 26px 12px; color: var(--muted); text-align: center; }
+
+    @media print {
+      body.exporting-schedule * { visibility: hidden !important; }
+      body.exporting-schedule #scheduleTable,
+      body.exporting-schedule #scheduleTable * { visibility: visible !important; }
+      body.exporting-schedule #scheduleTable {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: max-content;
+        max-height: none;
+        overflow: visible;
+        border: none;
+      }
+      body.exporting-schedule #scheduleTable table { width: max-content; }
+      body.exporting-schedule .date-cell { cursor: default; }
+      @page { size: A4 landscape; margin: 8mm; }
+    }
+
+    @media (max-width: 860px) {
+      .layout, .management-grid, .duty-rest-row, .summary-strip { grid-template-columns: 1fr; }
+      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .right-sidebar { justify-content: center; padding-top: 86px; }
+      .table-wrap { max-height: calc(100vh - 180px); }
+      .app-header,
+      .layout { min-width: 0; }
+      .title-block { flex: 1 1 auto; }
+      .top-actions { flex: 1 1 auto; }
+      :root { --page-gutter: 14px; }
+    }
+
+    @media (max-width: 1180px) {
+      .summary-strip { grid-template-columns: 1fr; }
+      .schedule-toolbar { align-items: start; }
+      .table-tools { justify-content: flex-start; }
+      .table-hint { margin-left: 0; }
+    }
+
+    @media (max-width: 560px) {
+      .app-header { align-items: stretch; flex-direction: column; justify-content: flex-start; gap: 10px; padding: 12px; position: relative; }
+      .top-actions, .month-tools, .grid-2, .grid-3, .summary-strip, .rest-entry-row, .duty-rest-row { grid-template-columns: 1fr; width: 100%; max-width: none; }
+      .title-block { flex: 0 0 auto; min-width: 0; width: 100%; }
+      .title-block h1 { font-size: 18px; }
+      .title-block p { font-size: 11px; }
+      .top-actions { flex: 0 0 auto; margin-left: 0; }
+      .unlock, .unlock-form { width: 100%; flex-wrap: wrap; justify-content: stretch; }
+      .unlock-form > div { flex: 1 1 160px; }
+      .top-actions { justify-content: stretch; }
+      .lock-state { justify-content: center; }
+      .table-tools { justify-content: stretch; }
+      .export-menu,
+      .table-tools .month-field,
+      .table-tools button { width: 100%; }
+      .export-menu-panel { left: 0; right: auto; width: 100%; }
+      .table-hint { margin-left: 0; width: 100%; text-align: right; }
+      .layout { padding: 8px; }
+      .right-sidebar { padding: 76px 10px 12px; }
+      .right-sidebar .panel { width: 100%; max-height: calc(100vh - 88px); }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="title-block">
+      <h1>运营值班排班工具</h1>
+      <p>按月生成排班表，记录调休和剩余值班时间。</p>
+    </div>
+    <div class="top-actions">
+      <div id="unlockBox" class="unlock">
+        <button id="manageUnlockBtn" type="button" class="secondary manage-unlock-btn">管理登录</button>
+        <div class="unlock-form">
+          <div>
+            <label for="usernameInput">用户名</label>
+            <input id="usernameInput" type="text" placeholder="输入用户名" autocomplete="username">
+          </div>
+          <div>
+            <label for="passwordInput">密码</label>
+            <input id="passwordInput" type="password" placeholder="输入密码" autocomplete="current-password">
+          </div>
+          <button id="unlockBtn">登录</button>
+          <button id="lockBtn" type="button" class="secondary">退出</button>
+        </div>
+      </div>
+      <span id="lockState" class="lock-state">未登录</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stack">
+      <div class="month-bar" hidden>
+        <div class="month-tools">
+          <input id="assignDate" type="date" hidden>
+          <button id="printBtn" type="button" class="secondary" hidden>打印 / 导出 PDF</button>
+        </div>
+        <div class="date-note"></div>
+      </div>
+
+      <section class="panel schedule-panel">
+        <div class="panel-head schedule-toolbar">
+          <div class="panel-title">
+            <h2>排班表</h2>
+            <small id="scheduleSubtitle">点击日期查看当日安排</small>
+          </div>
+          <div class="table-tools">
+            <div class="month-field">
+              <label for="monthInput">排班月份</label>
+              <input id="monthInput" type="month">
+            </div>
+            <select id="yearSelect" hidden></select>
+            <select id="monthSelect" hidden></select>
+            <input id="importExcelInput" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
+            <button id="importExcelBtn" type="button" class="secondary">导入</button>
+            <div id="exportMenu" class="export-menu">
+              <button id="exportMenuBtn" type="button" class="secondary" aria-haspopup="true" aria-expanded="false">导出</button>
+              <div class="export-menu-panel" aria-label="导出排班表">
+                <button id="exportExcelBtn" type="button" class="secondary">Excel</button>
+                <button id="exportPdfBtn" type="button" class="secondary">PDF</button>
+                <button id="exportPngBtn" type="button" class="secondary">PNG</button>
+              </div>
+            </div>
+            <span id="tableHint" class="table-hint"></span>
+            <button id="undoBtn" type="button" class="secondary" disabled>撤销</button>
+            <button id="confirmScheduleSaveBtn" type="button" disabled>确认调整排班</button>
+            <button id="resetBtn" type="button" class="secondary danger-outline" disabled>清空数据</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="summaryStrip" class="summary-strip"></div>
+          <div class="schedule-legend" aria-label="排班表图例">
+            <div class="legend-group">
+              <span class="legend-item"><span class="shift-mark mark-早">早</span>早班</span>
+              <span class="legend-item"><span class="shift-mark mark-中">中</span>中班</span>
+              <span class="legend-item"><span class="shift-mark mark-晚">晚</span>晚班</span>
+              <span class="legend-item"><span class="shift-mark mark-晚2">晚2</span>晚2</span>
+              <span class="legend-item"><span class="shift-mark mark-上">上</span>周末上午</span>
+              <span class="legend-item"><span class="shift-mark mark-下">下</span>周末下午</span>
+            </div>
+            <div class="legend-group">
+              <span class="legend-item"><span class="legend-swatch legend-today"></span>今天</span>
+              <span class="legend-item"><span class="legend-swatch legend-invalid"></span>异常日期</span>
+              <span class="legend-item"><span class="legend-swatch legend-editable"></span>可编辑日期</span>
+            </div>
+          </div>
+        </div>
+        <div id="scheduleTable" class="table-wrap"></div>
+        <div id="trendPanel" class="chart-panel" hidden>
+          <div class="chart-head">
+            <div>
+              <h3>运营值班趋势</h3>
+              <p>按人员统计早班、中班、晚班、周末班频次，以及值班/调休小时。</p>
+            </div>
+            <div class="chart-legend">
+              <span><i class="legend-early"></i>早班</span>
+              <span><i class="legend-mid"></i>中班</span>
+              <span><i class="legend-late"></i>晚班</span>
+              <span><i class="legend-weekend"></i>周末班</span>
+              <span><i class="legend-duty"></i>值班小时</span>
+              <span><i class="legend-rest"></i>调休小时</span>
+            </div>
+          </div>
+          <canvas id="trendChart" height="360"></canvas>
+        </div>
+      </section>
+
+      <section id="protectedSettings" class="management-grid" hidden>
+        <section class="panel">
+          <div class="panel-head">
+            <h2>人员名单</h2>
+            <div class="staff-actions">
+              <button id="addStaffBtn" type="button" class="secondary" disabled>添加人员</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="field-row" style="display:none">
+              <label>
+                <input id="showDesc" type="checkbox" checked style="width:auto; min-height:auto; margin-right:6px;">
+                显示人员加班时间描述
+              </label>
+            </div>
+            <div id="staffList"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>整体排班规则</h2>
+            <div class="staff-actions">
+              <span class="muted">登录后可见</span>
+              <button id="syncRulesBtn" type="button" class="secondary" disabled>更新规则内容</button>
+              <button id="autoScheduleBtn" type="button" disabled>确认并自动排班</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <textarea id="rulesText" class="rules-editor" placeholder="输入整体排班规则"></textarea>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <aside id="restOverlay" class="right-sidebar" aria-hidden="true">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>调休记录</h2>
+          <button id="toggleRestBtn" type="button" class="secondary">收起</button>
+        </div>
+        <div id="restPanelBody" class="panel-body">
+          <div class="rest-entry-row">
+            <div>
+              <label for="restStaff">人员</label>
+              <select id="restStaff"></select>
+            </div>
+            <div>
+              <label for="restDate">调休日期</label>
+              <input id="restDate" type="date">
+            </div>
+            <div>
+              <label for="restHours">调休小时</label>
+              <input id="restHours" type="number" min="0.5" max="8" step="0.5" value="1">
+            </div>
+            <div class="rest-note-field">
+              <label for="restNote">调休描述</label>
+              <input id="restNote" type="text" placeholder="例：7月3日调休2小时，或明天调休1小时">
+            </div>
+            <div class="rest-actions">
+              <button id="addRestBtn" type="button">记录调休</button>
+              <button id="clearRestBtn" type="button" class="secondary">查看调休记录</button>
+            </div>
+          </div>
+          <div id="restList" class="rest-list" hidden></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    const STORE_KEY = "ops-duty-schedule-v1";
+    const MYSQL_SYNC_KEY = "ops-duty-schedule-mysql-updated-at";
+    const AUTH_TOKEN_KEY = "ops-duty-schedule-auth-token";
+    const AUTH_USER_KEY = "ops-duty-schedule-auth-user";
+    const MYSQL_API_BASE = "http://172.17.107.209:8787";
+    const PERSONAL_RULES_START = "【个人值班描述同步开始】";
+    const PERSONAL_RULES_END = "【个人值班描述同步结束】";
+    const shifts = ["早", "中", "晚", "晚2", "上", "下"];
+    const allRows = ["值班", "休息"];
+    const shiftHours = { "早": 1, "中": 0, "晚": 2, "晚2": 4, "上": 7, "下": 7 };
+    const weekdays = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+
+    const state = {
+      unlocked: false,
+      showDesc: true,
+      month: "",
+      assignDate: "",
+      staff: [],
+      assignments: {},
+      rests: [],
+      rulesText: "",
+      importedMonths: [],
+      importedPrevBalance: {}
+    };
+
+    let editingDutyCell = null;
+    let editingStaffNameId = null;
+    let editingStaffDescId = null;
+    let editingStaffRoleId = null;
+    let staffFilter = "全部";
+    let unlockExpanded = false;
+    let riskListExpanded = false;
+    let restListVisible = false;
+    let mysqlSyncTimer = null;
+    let loadingRemoteState = false;
+    let remoteStateReady = location.protocol !== "http:" && location.protocol !== "https:";
+    let currentUser = sessionStorage.getItem(AUTH_USER_KEY) || "";
+    let undoStack = [];
+    let pendingScheduleDbSave = false;
+    let pendingScheduleSaveDetails = [];
+
+    const els = {
+      unlockBox: document.getElementById("unlockBox"),
+      manageUnlockBtn: document.getElementById("manageUnlockBtn"),
+      usernameInput: document.getElementById("usernameInput"),
+      passwordInput: document.getElementById("passwordInput"),
+      unlockBtn: document.getElementById("unlockBtn"),
+      lockBtn: document.getElementById("lockBtn"),
+      lockState: document.getElementById("lockState"),
+      autoScheduleBtn: document.getElementById("autoScheduleBtn"),
+      addStaffBtn: document.getElementById("addStaffBtn"),
+      staffList: document.getElementById("staffList"),
+      showDesc: document.getElementById("showDesc"),
+      restStaff: document.getElementById("restStaff"),
+      restDate: document.getElementById("restDate"),
+      restHours: document.getElementById("restHours"),
+      restNote: document.getElementById("restNote"),
+      addRestBtn: document.getElementById("addRestBtn"),
+      clearRestBtn: document.getElementById("clearRestBtn"),
+      restList: document.getElementById("restList"),
+      restOverlay: document.getElementById("restOverlay"),
+      toggleRestBtn: document.getElementById("toggleRestBtn"),
+      restPanelBody: document.getElementById("restPanelBody"),
+      monthInput: document.getElementById("monthInput"),
+      yearSelect: document.getElementById("yearSelect"),
+      monthSelect: document.getElementById("monthSelect"),
+      assignDate: document.getElementById("assignDate"),
+      scheduleTable: document.getElementById("scheduleTable"),
+      trendPanel: document.getElementById("trendPanel"),
+      trendChart: document.getElementById("trendChart"),
+      scheduleSubtitle: document.getElementById("scheduleSubtitle"),
+      tableHint: document.getElementById("tableHint"),
+      summaryStrip: document.getElementById("summaryStrip"),
+      printBtn: document.getElementById("printBtn"),
+      exportMenu: document.getElementById("exportMenu"),
+      exportMenuBtn: document.getElementById("exportMenuBtn"),
+      importExcelInput: document.getElementById("importExcelInput"),
+      importExcelBtn: document.getElementById("importExcelBtn"),
+      exportExcelBtn: document.getElementById("exportExcelBtn"),
+      exportPdfBtn: document.getElementById("exportPdfBtn"),
+      exportPngBtn: document.getElementById("exportPngBtn"),
+      undoBtn: document.getElementById("undoBtn"),
+      confirmScheduleSaveBtn: document.getElementById("confirmScheduleSaveBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      protectedSettings: document.getElementById("protectedSettings"),
+      syncRulesBtn: document.getElementById("syncRulesBtn"),
+      rulesText: document.getElementById("rulesText")
+    };
+
+    function todayISO() {
+      const now = new Date();
+      return dateToISO(now);
+    }
+
+    function localTodayDate() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function dateToISO(date) {
+      const offset = date.getTimezoneOffset() * 60000;
+      return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+    }
+
+    function addDaysISO(days) {
+      const date = localTodayDate();
+      date.setDate(date.getDate() + days);
+      return dateToISO(date);
+    }
+
+    function isoFromParts(year, month, day) {
+      const date = new Date(Number(year), Number(month) - 1, Number(day));
+      if (date.getFullYear() !== Number(year) || date.getMonth() !== Number(month) - 1 || date.getDate() !== Number(day)) return "";
+      return dateToISO(date);
+    }
+
+    function currentMonth() {
+      return todayISO().slice(0, 7);
+    }
+
+    function uid() {
+      return Math.random().toString(36).slice(2, 10);
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(STORE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          Object.assign(state, parsed, { unlocked: false });
+        } catch (err) {
+          console.warn("无法读取本地数据", err);
+        }
+      }
+      if (!state.month) state.month = currentMonth();
+      if (!state.assignDate) state.assignDate = todayISO();
+      const sampleNames = state.staff.map(person => person.name).join(",");
+      if (!state.staff.length || sampleNames === "张三,李四,王五") {
+        state.staff = defaultStaff();
+      } else {
+        state.staff = state.staff.map(normalizeStaff);
+      }
+      ensureSpecialStaff();
+      normalizeAllAssignments();
+      if (!state.importedPrevBalance || typeof state.importedPrevBalance !== "object") state.importedPrevBalance = {};
+      importJune2026DataIfNeeded(false);
+      state.rulesText = syncPersonalRulesToRulesText(ensureRulesTextHasCurrentDefaults(state.rulesText || defaultRulesText()));
+    }
+
+    function emptyAssignment() {
+      return Object.fromEntries(shifts.map(shift => [shift, []]));
+    }
+
+    function normalizeDayAssignment(dayAssign = {}) {
+      return Object.fromEntries(shifts.map(shift => [shift, Array.isArray(dayAssign[shift]) ? [...dayAssign[shift]] : []]));
+    }
+
+    function normalizeAllAssignments() {
+      Object.keys(state.assignments || {}).forEach(date => {
+        state.assignments[date] = normalizeDayAssignment(state.assignments[date]);
+      });
+    }
+
+    function defaultStaff() {
+      return Object.entries(personalRuleDefaults()).map(([name, config]) => ({
+        id: uid(),
+        name,
+        role: config.role,
+        desc: config.desc,
+        allowedShifts: { ...config.allowedShifts },
+        workdays: [],
+        prevBalance: 0,
+        paused: false
+      }));
+    }
+
+    function normalizeStaff(person) {
+      const base = {
+        id: person.id || uid(),
+        name: person.name || "",
+        role: person.role || "线上运营",
+        desc: person.desc || "",
+        workdays: Array.isArray(person.workdays) ? person.workdays : [],
+        prevBalance: Number(person.prevBalance || 0),
+        paused: !!person.paused
+      };
+      return {
+        ...base,
+        allowedShifts: normalizeAllowedShifts(person.allowedShifts, base)
+      };
+    }
+
+    function normalizeAllowedShifts(value, person) {
+      const inferred = inferAllowedShifts(person);
+      return {
+        early: value?.early ?? inferred.early,
+        mid: value?.mid ?? inferred.mid,
+        late: value?.late ?? inferred.late,
+        late2: value?.late2 ?? inferred.late2,
+        sat: value?.sat ?? inferred.sat,
+        sun: value?.sun ?? inferred.sun
+      };
+    }
+
+    function inferAllowedShifts(person = null) {
+      return { early: true, mid: person?.role !== "自由人", late: true, late2: true, sat: true, sun: true };
+    }
+
+    function ensureSpecialStaff() {
+      const defaults = personalRuleDefaults();
+      Object.entries(defaults).forEach(([name, config]) => {
+        if (state.staff.some(person => person.name === name)) return;
+        state.staff.push({
+          id: uid(),
+          name,
+          role: config.role,
+          desc: config.desc,
+          allowedShifts: { ...config.allowedShifts },
+          workdays: [],
+          prevBalance: 0,
+          paused: false
+        });
+      });
+    }
+
+    function applySpecialDescriptions() {
+      return;
+    }
+    const june2026SeedData = {
+      "version": "xlsx-1782368891",
+      "prev": {
+            "王思娟": 41,
+            "陈崇辉": 10,
+            "魏凯林": 46,
+            "胥婷婷": 39,
+            "彭琴": 54,
+            "李螺豌籼": 62,
+            "王博": 0,
+            "刘强": 22,
+            "查明": 26.5,
+            "冯孝伟": 40,
+            "贺倪": 43,
+            "邱崇林": 31.5,
+            "丁一慧": 56.5,
+            "徐锐": 0,
+            "陈威奇": 0,
+            "冯颖": 2
+      },
+      "carry": {
+            "王思娟": 42.5,
+            "陈崇辉": 18.5,
+            "魏凯林": 64.5,
+            "胥婷婷": 56,
+            "彭琴": 66,
+            "李螺豌籼": 82,
+            "王博": 4.5,
+            "刘强": 22,
+            "查明": 18.5,
+            "冯孝伟": 52,
+            "贺倪": 59.5,
+            "邱崇林": 19.5,
+            "丁一慧": 71.5,
+            "徐锐": 13.5,
+            "陈威奇": 8,
+            "冯颖": 17.5
+      },
+      "assignments": {
+            "2026-06-01": {
+                  "早": [
+                        "邱崇林"
+                  ],
+                  "晚": [
+                        "徐锐"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-02": {
+                  "早": [],
+                  "晚": [
+                        "胥婷婷",
+                        "徐锐"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-03": {
+                  "早": [
+                        "王思娟"
+                  ],
+                  "晚": [
+                        "胥婷婷",
+                        "彭琴"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-04": {
+                  "早": [
+                        "邱崇林"
+                  ],
+                  "晚": [
+                        "彭琴",
+                        "李螺豌籼"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-05": {
+                  "早": [
+                        "王思娟"
+                  ],
+                  "晚": [
+                        "李螺豌籼",
+                        "冯颖"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-06": {
+                  "早": [],
+                  "晚": [],
+                  "晚2": [],
+                  "上": [
+                        "王思娟"
+                  ],
+                  "下": [
+                        "陈崇辉"
+                  ]
+            },
+            "2026-06-07": {
+                  "早": [],
+                  "晚": [],
+                  "晚2": [],
+                  "上": [
+                        "胥婷婷"
+                  ],
+                  "下": [
+                        "贺倪"
+                  ]
+            },
+            "2026-06-08": {
+                  "早": [
+                        "胥婷婷"
+                  ],
+                  "晚": [
+                        "冯孝伟",
+                        "徐锐"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-09": {
+                  "早": [
+                        "胥婷婷"
+                  ],
+                  "晚": [
+                        "冯孝伟",
+                        "贺倪",
+                        "邱崇林"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-10": {
+                  "早": [
+                        "胥婷婷"
+                  ],
+                  "晚": [
+                        "贺倪",
+                        "邱崇林"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-11": {
+                  "早": [
+                        "王思娟"
+                  ],
+                  "晚": [
+                        "李螺豌籼",
+                        "王博"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-12": {
+                  "早": [
+                        "王思娟"
+                  ],
+                  "晚": [
+                        "陈崇辉",
+                        "王博"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-13": {
+                  "早": [],
+                  "晚": [],
+                  "晚2": [],
+                  "上": [
+                        "彭琴"
+                  ],
+                  "下": [
+                        "邱崇林"
+                  ]
+            },
+            "2026-06-14": {
+                  "早": [],
+                  "晚": [],
+                  "晚2": [],
+                  "上": [
+                        "冯孝伟"
+                  ],
+                  "下": [
+                        "冯颖"
+                  ]
+            },
+            "2026-06-15": {
+                  "早": [
+                        "邱崇林"
+                  ],
+                  "晚": [
+                        "彭琴"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-16": {
+                  "早": [
+                        "王思娟"
+                  ],
+                  "晚": [
+                        "李螺豌籼"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-17": {
+                  "早": [
+                        "王思娟"
+                  ],
+                  "晚": [
+                        "李螺豌籼",
+                        "冯颖"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-18": {
+                  "早": [
+                        "李螺豌籼"
+                  ],
+                  "晚": [
+                        "王思娟",
+                        "魏凯林",
+                        "冯颖"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-19": {
+                  "早": [],
+                  "晚": [],
+                  "晚2": [],
+                  "上": [
+                        "胥婷婷"
+                  ],
+                  "下": [
+                        "李螺豌籼"
+                  ]
+            },
+            "2026-06-20": {
+                  "早": [],
+                  "晚": [],
+                  "晚2": [],
+                  "上": [
+                        "丁一慧"
+                  ],
+                  "下": [
+                        "徐锐"
+                  ]
+            },
+            "2026-06-21": {
+                  "早": [],
+                  "晚": [],
+                  "晚2": [],
+                  "上": [
+                        "彭琴"
+                  ],
+                  "下": [
+                        "魏凯林"
+                  ]
+            },
+            "2026-06-22": {
+                  "早": [
+                        "邱崇林"
+                  ],
+                  "晚": [
+                        "冯孝伟",
+                        "陈威奇"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-23": {
+                  "早": [
+                        "王博"
+                  ],
+                  "晚": [
+                        "徐锐",
+                        "陈威奇"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-24": {
+                  "早": [
+                        "李螺豌籼"
+                  ],
+                  "晚": [
+                        "魏凯林",
+                        "贺倪"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-25": {
+                  "早": [
+                        "王博"
+                  ],
+                  "晚": [
+                        "丁一慧",
+                        "徐锐"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-26": {
+                  "早": [
+                        "李螺豌籼"
+                  ],
+                  "晚": [
+                        "魏凯林",
+                        "丁一慧"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-27": {
+                  "早": [],
+                  "晚": [],
+                  "晚2": [],
+                  "上": [
+                        "冯孝伟"
+                  ],
+                  "下": [
+                        "贺倪"
+                  ]
+            },
+            "2026-06-28": {
+                  "早": [],
+                  "晚": [],
+                  "晚2": [],
+                  "上": [
+                        "冯颖"
+                  ],
+                  "下": [
+                        "魏凯林"
+                  ]
+            },
+            "2026-06-29": {
+                  "早": [
+                        "王博"
+                  ],
+                  "晚": [
+                        "邱崇林",
+                        "丁一慧",
+                        "陈威奇"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            },
+            "2026-06-30": {
+                  "早": [
+                        "魏凯林"
+                  ],
+                  "晚": [
+                        "丁一慧",
+                        "陈威奇"
+                  ],
+                  "晚2": [],
+                  "上": [],
+                  "下": []
+            }
+      },
+      "rests": [
+            {
+                  "name": "王思娟",
+                  "date": "2026-06-02",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "王思娟",
+                  "date": "2026-06-03",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "王思娟",
+                  "date": "2026-06-04",
+                  "hours": 1.5,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "王思娟",
+                  "date": "2026-06-09",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "王思娟",
+                  "date": "2026-06-12",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "王思娟",
+                  "date": "2026-06-16",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "王思娟",
+                  "date": "2026-06-17",
+                  "hours": 4.5,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "王思娟",
+                  "date": "2026-06-18",
+                  "hours": 2.5,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "陈崇辉",
+                  "date": "2026-06-01",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "陈崇辉",
+                  "date": "2026-06-12",
+                  "hours": 0.5,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "魏凯林",
+                  "date": "2026-06-18",
+                  "hours": 2.5,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "胥婷婷",
+                  "date": "2026-06-05",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "胥婷婷",
+                  "date": "2026-06-11",
+                  "hours": 3,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "彭琴",
+                  "date": "2026-06-03",
+                  "hours": 8,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "王博",
+                  "date": "2026-06-18",
+                  "hours": 2.5,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "查明",
+                  "date": "2026-06-02",
+                  "hours": 8,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "冯孝伟",
+                  "date": "2026-06-23",
+                  "hours": 8,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "贺倪",
+                  "date": "2026-06-08",
+                  "hours": 3.5,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "邱崇林",
+                  "date": "2026-06-01",
+                  "hours": 0.5,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "邱崇林",
+                  "date": "2026-06-02",
+                  "hours": 8,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "邱崇林",
+                  "date": "2026-06-04",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "邱崇林",
+                  "date": "2026-06-11",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "邱崇林",
+                  "date": "2026-06-15",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "邱崇林",
+                  "date": "2026-06-22",
+                  "hours": 1,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "邱崇林",
+                  "date": "2026-06-23",
+                  "hours": 8,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "邱崇林",
+                  "date": "2026-06-24",
+                  "hours": 8,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "徐锐",
+                  "date": "2026-06-05",
+                  "hours": 3.5,
+                  "note": "6月排班表导入"
+            },
+            {
+                  "name": "冯颖",
+                  "date": "2026-06-16",
+                  "hours": 4.5,
+                  "note": "6月排班表导入"
+            }
+      ]
+};
+
+    function roleForImportedPerson(name) {
+      if (["魏凯林", "贺倪", "邱崇林", "丁一慧", "徐锐"].includes(name)) return "现场运营";
+      if (["王思娟", "陈崇辉"].includes(name)) return "自由人";
+      return "线上运营";
+    }
+
+    function ensurePersonByName(name) {
+      let person = state.staff.find(item => item.name === name);
+      if (!person) {
+        person = { id: uid(), name, role: roleForImportedPerson(name), desc: "6月排班表导入", workdays: [], prevBalance: 0, paused: false };
+        state.staff.push(person);
+      }
+      return person;
+    }
+
+    function importJune2026DataIfNeeded(force = false) {
+      if (!Array.isArray(state.importedMonths)) state.importedMonths = [];
+      if (!force && state.importedMonths.includes("2026-06") && state.june2026SeedVersion === june2026SeedData.version) return false;
+      Object.keys(june2026SeedData.prev).forEach(name => {
+        const person = ensurePersonByName(name);
+        person.prevBalance = june2026SeedData.prev[name];
+      });
+      Object.entries(june2026SeedData.assignments).forEach(([date, byShift]) => {
+        state.assignments[date] = emptyAssignment();
+        shifts.forEach(shift => {
+          state.assignments[date][shift] = (byShift[shift] || []).map(name => ensurePersonByName(name).id);
+        });
+      });
+      state.rests = state.rests.filter(rest => !(rest.date || "").startsWith("2026-06") || rest.note !== "6月排班表导入");
+      june2026SeedData.rests.forEach(rest => {
+        const person = ensurePersonByName(rest.name);
+        state.rests.push({ id: uid(), personId: person.id, date: rest.date, hours: rest.hours, note: rest.note });
+      });
+      if (!state.importedMonths.includes("2026-06")) state.importedMonths.push("2026-06");
+      state.june2026SeedVersion = june2026SeedData.version;
+      if (!state.month) state.month = "2026-06";
+      return true;
+    }
+
+    function defaultRulesText() {
+      return [
+        "自动排班规则：",
+        "1. 已经过去的值班安排不可变化；今日及以后日期可重新排班。",
+        "2. 现场运营每人每月只安排 1 个周末班。",
+        "3. 线上运营保持每月值班时长差距小于 4 小时。",
+        "4. 工作日每天必须有 1 个早班、1 个中班，并在 2 个晚班或 1 个晚2 中二选一；中班时间为 12:00-13:30，不计入加班时长；晚统计 2 小时，晚2 统计 4 小时。",
+        "5. 中班由线上运营和现场运营轮流承担，不安排自由人；值过中班的人员第二天不再安排中班，其它班次不受影响。",
+        "6. 非工作日每天必须有 1 个上午班和 1 个下午班，每个班 7 小时。",
+        "7. 先排周末班，再排早班和中班，同时把早班、中班尽量均分给不同的人。",
+        "8. 周末班排班时，同一人员的上午班和下午班次数尽量接近，避免长期只值上午或只值下午。",
+        "9. 如果人员被标记为暂停，本次自动排班不安排该人员。",
+        "10. 下方的个人值班描述必须优先满足。",
+        "",
+        "后台执行细则：",
+        "A. 自动排班采用快速整数线性规划（ILP）近似求解 + 启发式贪心预处理，按周末班、早班、中班、晚班/晚2 分阶段求解。",
+        "B. 硬约束：过去日期不改；暂停人员不排；自由人默认不参与自动排班、自由人不排；个人可值班类型、现场运营周末班数量和小时上限必须满足。",
+        "C. 评分目标：优先压低线上运营月度值班时长差距，同时兼顾早班均分、同身份时长接近、个人累计时长接近、周末上午/下午次数接近。",
+        "D. 个人描述中的“12号之后”“周六/周日不值班”“只值晚上/非工作日”“不值早班”“不值晚2/连续4小时晚班”“喜欢周五晚班”“避免连续值班”等内容会进入排班评分或限制。",
+        "E. 点击“更新规则内容”后，系统会重新解析文本中的可执行规则参数，并在自动排班时按最新规则评分。"
+      ].join("\n");
+    }
+
+    function personalRuleDefaults() {
+      return {
+        "魏凯林": { role: "现场运营", allowedShifts: { early: false, mid: true, late: false, late2: false, sat: true, sun: true }, desc: "整体加班时间不超过 12 小时。 排班尽量安排在每个月 12 号之后 。" },
+        "贺倪": { role: "现场运营", allowedShifts: { early: false, mid: true, late: false, late2: false, sat: true, sun: true }, desc: "整体加班时间不超过 12 小时。" },
+        "邱崇林": { role: "现场运营", allowedShifts: { early: true, mid: true, late: false, late2: false, sat: true, sun: true }, desc: "整体加班时间不超过 12 小时。 尽量避免连续几天值班。" },
+        "丁一慧": { role: "现场运营", allowedShifts: { early: false, mid: true, late: false, late2: false, sat: true, sun: true }, desc: "整体加班时间不超过 12 小时。" },
+        "徐锐": { role: "现场运营", allowedShifts: { early: true, mid: true, late: false, late2: false, sat: true, sun: true }, desc: "整体加班时间不超过 12 小时。" },
+        "彭琴": { role: "线上运营", allowedShifts: { early: true, mid: true, late: true, late2: true, sat: true, sun: true }, desc: "" },
+        "胥婷婷": { role: "线上运营", allowedShifts: { early: false, mid: true, late: true, late2: true, sat: true, sun: true }, desc: "" },
+        "李螺豌籼": { role: "线上运营", allowedShifts: { early: false, mid: true, late: true, late2: true, sat: true, sun: false }, desc: "" },
+        "冯孝伟": { role: "线上运营", allowedShifts: { early: true, mid: true, late: true, late2: false, sat: false, sun: true }, desc: "不值连续 4 小时晚班" },
+        "冯颖": { role: "线上运营", allowedShifts: { early: true, mid: true, late: true, late2: true, sat: true, sun: true }, desc: "" },
+        "王博": { role: "线上运营", allowedShifts: { early: true, mid: true, late: true, late2: false, sat: false, sun: true }, desc: "" },
+        "王思娟": { role: "自由人", allowedShifts: { early: false, mid: false, late: false, late2: false, sat: false, sun: false }, desc: "尽量不安排值班" },
+        "陈崇辉": { role: "自由人", allowedShifts: { early: false, mid: false, late: true, late2: true, sat: true, sun: true }, desc: "" },
+        "刘强": { role: "线上运营", allowedShifts: { early: true, mid: true, late: true, late2: true, sat: true, sun: true }, desc: "" },
+        "查明": { role: "线上运营", allowedShifts: { early: true, mid: true, late: true, late2: true, sat: true, sun: true }, desc: "" }
+      };
+    }
+
+    function buildPersonalRulesText() {
+      const rows = state.staff
+        .filter(person => person.name)
+        .map(person => {
+          const allowed = person.allowedShifts || normalizeAllowedShifts(null, person);
+          const allowedText = [
+            allowed.early ? "早班" : "",
+            allowed.mid && person.role !== "自由人" ? "中班" : "",
+            allowed.late ? "晚班" : "",
+            allowed.late2 ? "晚2班" : "",
+            allowed.sat ? "周六班" : "",
+            allowed.sun ? "周日班" : ""
+          ].filter(Boolean).join("、") || "暂不参与排班";
+          const desc = String(person.desc || "").trim();
+          return `- ${person.name}（${person.role || "未设置"}）：可值 ${allowedText}${desc ? `；补充描述：${desc}` : ""}`;
+        });
+      return [
+        PERSONAL_RULES_START,
+        rows.length ? rows.join("\n") : "- 暂无个人值班描述。",
+        PERSONAL_RULES_END
+      ].join("\n");
+    }
+
+    function ensureRulesTextHasCurrentDefaults(text) {
+      const current = String(text || "").trim();
+      if (!current) return defaultRulesText();
+      if (current.includes("原有规则备注：")) return defaultRulesText();
+      if (current.includes("人员值班描述中的特殊要求，自动排班必须满足")) return defaultRulesText();
+      if (current.includes("自动排班规则：") && !current.includes("后台执行细则：")) return defaultRulesText();
+      if (current.includes("后台执行细则：") && !current.includes("整数线性规划")) return defaultRulesText();
+      if (current.includes("后台执行细则：") && !current.includes("自由人不排")) return defaultRulesText();
+      if (current.includes("自动排班规则：") && !current.includes("中班")) return defaultRulesText();
+      if (current.includes("整数线性规划") && !current.includes("快速整数线性规划")) return defaultRulesText();
+      if (current.includes("先把每个可选人员/班次组合生成")) return defaultRulesText();
+      if (current.includes("后台执行细则：") && !current.includes("重新解析文本中的可执行规则参数")) {
+        return `${current}\nE. 点击“更新规则内容”后，系统会重新解析文本中的可执行规则参数，并在自动排班时按最新规则评分。`;
+      }
+      if (current.includes("自动排班规则：") && current.includes("现场运营每人每月只安排 1 个周末班")) {
+        let updated = current.replace(
+          "6. 早班尽量均匀分给不同人员；同身份人员的值班时间尽量保持接近。",
+          "6. 先排周末班，再排早班，同时把早班尽量进行均分给不同的人。"
+        ).replace(
+          "6. 先排早班，按照能值早班的人均匀分配，再进行其他班次的安排；同身份人员的值班时间尽量保持接近。",
+          "6. 先排周末班，再排早班，同时把早班尽量进行均分给不同的人。"
+        );
+        if (!updated.includes("个人值班描述必须优先满足")) {
+          updated = updated.replace(
+            "7. 如果人员被标记为暂停，本次自动排班不安排该人员。",
+            "7. 如果人员被标记为暂停，本次自动排班不安排该人员。\n8. 下方的个人值班描述必须优先满足。"
+          );
+        }
+        return updated;
+      }
+      return defaultRulesText();
+    }
+
+    function syncPersonalRulesToRulesText(text = state.rulesText || defaultRulesText()) {
+      let base = String(text || "").trim();
+      const start = base.indexOf(PERSONAL_RULES_START);
+      if (start >= 0) {
+        const end = base.indexOf(PERSONAL_RULES_END, start);
+        base = end >= 0
+          ? `${base.slice(0, start)}${base.slice(end + PERSONAL_RULES_END.length)}`
+          : base.slice(0, start);
+        base = base.trim();
+      }
+      return [base, buildPersonalRulesText()].filter(Boolean).join("\n\n");
+    }
+
+    function saveState(options = {}) {
+      const { syncMysql = true } = options;
+      const copy = { ...state, unlocked: false };
+      localStorage.setItem(STORE_KEY, JSON.stringify(copy));
+      if (syncMysql && remoteStateReady && !pendingScheduleDbSave) queueMysqlSave(copy);
+    }
+
+    function stateSnapshot() {
+      return JSON.parse(JSON.stringify({
+        showDesc: state.showDesc,
+        month: state.month,
+        assignDate: state.assignDate,
+        staff: state.staff,
+        assignments: state.assignments,
+        rests: state.rests,
+        rulesText: state.rulesText,
+        importedMonths: state.importedMonths,
+        importedPrevBalance: state.importedPrevBalance,
+        june2026SeedVersion: state.june2026SeedVersion
+      }));
+    }
+
+    function pushUndo() {
+      undoStack.push(stateSnapshot());
+      if (undoStack.length > 30) undoStack.shift();
+      if (els.undoBtn) els.undoBtn.disabled = false;
+    }
+
+    function restoreSnapshot(snapshot) {
+      Object.assign(state, snapshot, { unlocked: state.unlocked });
+      normalizeAllAssignments();
+      editingDutyCell = null;
+      editingStaffNameId = null;
+      editingStaffDescId = null;
+      editingStaffRoleId = null;
+    }
+
+    function undoLastAction() {
+      const snapshot = undoStack.pop();
+      if (!snapshot) return;
+      restoreSnapshot(snapshot);
+      render();
+    }
+
+    function canUseMysqlSync() {
+      return typeof fetch === "function";
+    }
+
+    function authToken() {
+      return sessionStorage.getItem(AUTH_TOKEN_KEY) || "";
+    }
+
+    function authHeaders(headers = {}) {
+      const token = authToken();
+      return token ? { ...headers, Authorization: `Bearer ${token}` } : headers;
+    }
+
+    function setAuthSession(payload) {
+      const username = payload?.user?.username || "";
+      if (payload?.token) sessionStorage.setItem(AUTH_TOKEN_KEY, payload.token);
+      if (username) sessionStorage.setItem(AUTH_USER_KEY, username);
+      currentUser = username;
+      state.unlocked = true;
+      unlockExpanded = false;
+    }
+
+    function clearAuthSession() {
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      sessionStorage.removeItem(AUTH_USER_KEY);
+      currentUser = "";
+      state.unlocked = false;
+      unlockExpanded = false;
+      if (els.passwordInput) els.passwordInput.value = "";
+    }
+
+    function handleAuthFailure(response) {
+      if (response.status !== 401 && response.status !== 403) return false;
+      clearAuthSession();
+      render();
+      alert("登录已过期，请重新登录。");
+      return true;
+    }
+
+    function mysqlApiUrl(path) {
+      return location.protocol === "http:" || location.protocol === "https:"
+        ? path
+        : `${MYSQL_API_BASE}${path}`;
+    }
+
+    function queueMysqlSave(copy) {
+      if (!canUseMysqlSync() || loadingRemoteState || !remoteStateReady) return;
+      window.clearTimeout(mysqlSyncTimer);
+      mysqlSyncTimer = window.setTimeout(() => saveStateToMysql(copy), 100);
+    }
+
+    async function saveStateToMysql(copy = { ...state, unlocked: false }) {
+      if (!canUseMysqlSync()) return false;
+      try {
+        const response = await fetch(mysqlApiUrl("/api/schedule-state"), {
+          method: "POST",
+          headers: authHeaders({ "content-type": "application/json" }),
+          body: JSON.stringify({ state: copy })
+        });
+        if (!response.ok) throw new Error("MySQL 保存失败");
+        localStorage.setItem(MYSQL_SYNC_KEY, new Date().toISOString());
+        return true;
+      } catch (error) {
+        console.warn("MySQL 同步失败，已保留浏览器本地数据", error);
+        if (String(error.message || error).includes("401") || String(error.message || error).includes("403")) {
+          alert("登录已过期，请重新登录后再保存。");
+        } else {
+          alert("保存到服务器失败，数据已保留在本地浏览器中，请勿刷新页面，稍后重试。");
+        }
+        return false;
+      }
+    }
+
+    async function loadStateFromMysql() {
+      if (!canUseMysqlSync()) {
+        remoteStateReady = true;
+        return;
+      }
+      loadingRemoteState = true;
+      try {
+        const response = await fetch(mysqlApiUrl("/api/schedule-state"), {
+          cache: "no-store",
+          headers: authHeaders()
+        });
+        if (handleAuthFailure(response)) return;
+        if (!response.ok) return;
+        const payload = await response.json();
+        if (payload?.state) {
+          const keepUnlocked = state.unlocked;
+          const mysqlUpdated = payload.updatedAt || '';
+          const localUpdated = localStorage.getItem(MYSQL_SYNC_KEY) || '';
+          // 如果 localStorage 数据比 MySQL 新，说明有未同步的本地修改，保留本地数据
+          if (localUpdated && mysqlUpdated && new Date(localUpdated) > new Date(mysqlUpdated)) {
+            // 仅合并 MySQL 中本地没有的调休记录（多端同步场景）
+            const mysqlRests = payload.state.rests || [];
+            const localIds = new Set((state.rests || []).map(r => r.id));
+            const extraRests = mysqlRests.filter(r => !localIds.has(r.id));
+            if (extraRests.length) {
+              state.rests = [...state.rests, ...extraRests];
+              localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, unlocked: false }));
+            }
+          } else {
+            // MySQL 数据更新，正常覆盖
+            Object.assign(state, payload.state, { unlocked: keepUnlocked });
+            localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, unlocked: false }));
+            loadState();
+          }
+          state.unlocked = keepUnlocked;
+          render({ syncMysql: false });
+        }
+      } catch (error) {
+        console.warn("MySQL 读取失败，继续使用浏览器本地数据", error);
+      } finally {
+        loadingRemoteState = false;
+        remoteStateReady = true;
+      }
+    }
+
+    async function restoreAuthSession() {
+      if (!canUseMysqlSync() || !authToken()) return false;
+      try {
+        const response = await fetch(mysqlApiUrl("/api/session"), {
+          cache: "no-store",
+          headers: authHeaders()
+        });
+        if (!response.ok) {
+          clearAuthSession();
+          render();
+          return false;
+        }
+        const payload = await response.json();
+        currentUser = payload?.user?.username || currentUser;
+        if (currentUser) sessionStorage.setItem(AUTH_USER_KEY, currentUser);
+        state.unlocked = true;
+        render();
+        return true;
+      } catch (error) {
+        console.warn("登录状态校验失败", error);
+        return false;
+      }
+    }
+
+    function daysInMonth(month) {
+      const [year, monthIndex] = month.split("-").map(Number);
+      const last = new Date(year, monthIndex, 0).getDate();
+      return Array.from({ length: last }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
+    }
+
+    function previousMonth(month) {
+      const [year, monthIndex] = month.split("-").map(Number);
+      const date = new Date(year, monthIndex - 2, 1);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function weekdayLabel(dateStr) {
+      return ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][new Date(`${dateStr}T00:00:00`).getDay()];
+    }
+
+    function isWeekend(dateStr) {
+      const day = new Date(`${dateStr}T00:00:00`).getDay();
+      return day === 0 || day === 6;
+    }
+
+    function isPast(dateStr) {
+      return dateStr < todayISO();
+    }
+
+    function canEditDutyDate(dateStr) {
+      return !isPast(dateStr) || (state.unlocked && String(currentUser).toLowerCase() === "admin");
+    }
+
+    function assignmentFor(dateStr) {
+      if (!state.assignments[dateStr]) {
+        state.assignments[dateStr] = emptyAssignment();
+      }
+      return state.assignments[dateStr];
+    }
+
+    function staffById(id) {
+      return state.staff.find(person => person.id === id);
+    }
+
+    function calcStats(personId, month = state.month) {
+      const stats = { "早": 0, "中": 0, "晚": 0, "晚2": 0, "上": 0, "下": 0, duty: 0, rest: 0, prev: 0, remain: 0 };
+      const person = staffById(personId);
+      const importedPrev = state.importedPrevBalance?.[month]?.[person?.name];
+      if (Number.isFinite(importedPrev)) {
+        stats.prev = importedPrev;
+      } else if (month > "2026-06") {
+        const prevMonth = previousMonth(month);
+        stats.prev = calcStats(personId, prevMonth).remain;
+      } else {
+        stats.prev = Number(person?.prevBalance || 0);
+      }
+      for (const date of daysInMonth(month)) {
+        const dayAssign = state.assignments[date];
+        if (!dayAssign) continue;
+        for (const shift of shifts) {
+          if ((dayAssign[shift] || []).includes(personId)) {
+            stats[shift] += 1;
+            stats.duty += shiftHours[shift];
+          }
+        }
+      }
+      for (const rest of state.rests) {
+        if (rest.personId === personId && rest.date.startsWith(month)) {
+          stats.rest += Number(rest.hours || 0);
+        }
+      }
+      stats.remain = stats.prev + stats.duty - stats.rest;
+      return stats;
+    }
+
+    function autoScheduleMonth() {
+      const rules = readScheduleRules();
+      const load = Object.fromEntries(state.staff.map(person => [person.id, 0]));
+      const roleLoad = buildRoleLoad();
+      const shiftLoad = buildShiftLoad();
+      const onsiteWeekendLoad = Object.fromEntries(state.staff.filter(person => person.role === "现场运营").map(person => [person.id, 0]));
+      const dates = daysInMonth(state.month);
+      let filledDays = 0;
+
+      for (const date of dates) {
+        if (!isPast(date)) continue;
+        const dayAssign = state.assignments[date];
+        if (!dayAssign) continue;
+        for (const shift of shifts) {
+          for (const personId of dayAssign[shift] || []) {
+            applyLoad(personId, shift, load, roleLoad, shiftLoad);
+            const person = staffById(personId);
+            if (person?.role === "现场运营" && isWeekend(date)) onsiteWeekendLoad[personId] = (onsiteWeekendLoad[personId] || 0) + 1;
+          }
+        }
+      }
+
+      const futureDates = dates.filter(date => !isPast(date));
+      const initial = createSolverState(load, roleLoad, shiftLoad, onsiteWeekendLoad, futureDates);
+      const solved = solveScheduleILP(futureDates, initial, rules);
+      futureDates.forEach(date => {
+        state.assignments[date] = solved.assignments[date] || emptyAssignment();
+        if (shifts.some(shift => state.assignments[date][shift]?.length)) filledDays += 1;
+      });
+
+      return { days: filledDays };
+    }
+
+    function readScheduleRules() {
+      const text = String(state.rulesText || defaultRulesText());
+      const onsiteMaxMatch = text.match(/现场运营[\s\S]{0,80}?不超过\s*(\d+(?:\.\d+)?)\s*小时/);
+      const onsiteWeekendMatch = text.match(/现场运营每人每月[\s\S]{0,30}?(\d+)\s*个周末班/);
+      const onlineGapMatch = text.match(/线上运营[\s\S]{0,80}?(?:差距|时长差距)[\s\S]{0,30}?(?:小于|不超过|≤|<=)\s*(\d+(?:\.\d+)?)\s*小时/);
+      const noFreelancer = /自由人[\s\S]{0,60}(?:不参与|不排|尽量不安排|默认不参与|暂不参与)/.test(text);
+      const alternateWeekendShifts = /(?:上午班和下午班|上\/下班|上下午|上午[\s\S]{0,12}下午|上班[\s\S]{0,12}下班)[\s\S]{0,80}(?:交替|次数.{0,10}接近|均衡|长期只值|优先安排)/.test(text);
+      const personalAllowed = {};
+      const personalDesc = {};
+      text.split(/\n+/).forEach(line => {
+        const match = line.match(/^-\s*([^（(：:]+)(?:[（(][^）)]*[）)])?[：:]\s*可值\s*([^；\n]+)(?:；\s*补充描述[：:]\s*(.*))?/);
+        if (!match) return;
+        const name = match[1].trim();
+        const allowedText = match[2].trim();
+        personalAllowed[name] = {
+          early: /早班/.test(allowedText),
+          mid: /中班/.test(allowedText),
+          late: /晚班/.test(allowedText),
+          late2: /晚2班/.test(allowedText),
+          sat: /周六班/.test(allowedText),
+          sun: /周日班/.test(allowedText)
+        };
+        personalDesc[name] = (match[3] || "").trim();
+      });
+      return {
+        onsiteMaxHours: onsiteMaxMatch ? Number(onsiteMaxMatch[1]) : 12,
+        onsiteWeekendLimit: onsiteWeekendMatch ? Number(onsiteWeekendMatch[1]) : 1,
+        onlineMaxGap: onlineGapMatch ? Number(onlineGapMatch[1]) : 4,
+        noFreelancer,
+        alternateWeekendShifts,
+        personalAllowed,
+        personalDesc,
+        personalRulesRequired: Object.keys(personalAllowed).length > 0 || /特殊要求[\s\S]{0,40}(必须满足|必须遵守|需满足|需要满足)/.test(text) || /个人值班描述[\s\S]{0,40}(必须满足|必须遵守|需满足|需要满足)/.test(text)
+      };
+    }
+
+    function workdayRolePriority(rules = readScheduleRules()) {
+      return rules.noFreelancer ? ["线上运营", "现场运营"] : ["线上运营", "自由人", "现场运营"];
+    }
+
+    function midShiftRolePriority() {
+      return ["线上运营", "现场运营"];
+    }
+
+    function weekendRolePriority(rules = readScheduleRules()) {
+      return rules.noFreelancer ? ["现场运营", "线上运营"] : ["现场运营", "线上运营", "自由人"];
+    }
+
+    function chooseEveningPlan(date, used, load, roleLoad, shiftLoad, rules = readScheduleRules()) {
+      const notUsed = person => !used?.has(person.id);
+      const late2Pool = state.staff.filter(person => !person.paused && notUsed(person) && isEligibleForShift(person, date, "晚2", rules));
+      const latePool = state.staff.filter(person => !person.paused && notUsed(person) && isEligibleForShift(person, date, "晚", rules));
+      if (!late2Pool.length && latePool.length >= 2) return "晚";
+      if (latePool.length < 2 && late2Pool.length) return "晚2";
+      const late2Candidate = [...late2Pool].sort((a, b) => {
+        const roleDiff = (roleLoad[a.role]?.[a.id] || 0) - (roleLoad[b.role]?.[b.id] || 0);
+        if (roleDiff !== 0) return roleDiff;
+        return (load[a.id] || 0) - (load[b.id] || 0);
+      })[0];
+      const lateCandidates = [...latePool].sort((a, b) => {
+        const roleDiff = (roleLoad[a.role]?.[a.id] || 0) - (roleLoad[b.role]?.[b.id] || 0);
+        if (roleDiff !== 0) return roleDiff;
+        return (load[a.id] || 0) - (load[b.id] || 0);
+      }).slice(0, 2);
+      const late2Projected = late2Candidate ? (load[late2Candidate.id] || 0) + shiftHours["晚2"] : Infinity;
+      const lateProjected = lateCandidates.length === 2 ? Math.max(...lateCandidates.map(person => (load[person.id] || 0) + shiftHours["晚"])) : Infinity;
+      return lateProjected <= late2Projected ? "晚" : "晚2";
+    }
+
+    function solveScheduleILP(futureDates, initial, rules) {
+      const weekendJobs = futureDates.filter(isWeekend).map(date => ({ date, type: "weekend" }));
+      const earlyJobs = futureDates.filter(date => !isWeekend(date)).map(date => ({ date, type: "early" }));
+      const midJobs = futureDates.filter(date => !isWeekend(date)).map(date => ({ date, type: "mid" }));
+      const eveningJobs = futureDates.filter(date => !isWeekend(date)).map(date => ({ date, type: "evening" }));
+      let beam = [initial];
+      beam = solveJobPhase(weekendJobs, beam, rules, 36);
+      beam = solveJobPhase(earlyJobs, beam, rules, 44);
+      beam = solveJobPhase(midJobs, beam, rules, 44);
+      beam = solveJobPhase(eveningJobs, beam, rules, 52);
+      return beam.sort((a, b) => scoreSolverState(a, rules) - scoreSolverState(b, rules))[0] || initial;
+    }
+
+    function solveJobPhase(jobs, seedStates, rules, beamWidth) {
+      let beam = seedStates;
+      for (const job of jobs) {
+        const expanded = [];
+        for (const solverState of beam) {
+          const patterns = generateJobPatterns(job, solverState, rules);
+          for (const pattern of patterns) expanded.push(applyPatternToState(solverState, job.date, pattern, rules));
+        }
+        if (expanded.length) {
+          beam = expanded
+            .sort((a, b) => scoreSolverState(a, rules) - scoreSolverState(b, rules))
+            .slice(0, beamWidth);
+        }
+      }
+      return beam;
+    }
+
+    function createSolverState(load, roleLoad, shiftLoad, onsiteWeekendLoad, futureDates) {
+      const assignments = {};
+      futureDates.forEach(date => {
+        assignments[date] = emptyAssignment();
+      });
+      return {
+        assignments,
+        load: { ...load },
+        roleLoad: cloneRoleLoad(roleLoad),
+        shiftLoad: cloneShiftLoad(shiftLoad),
+        onsiteWeekendLoad: { ...onsiteWeekendLoad },
+        softPenalty: 0
+      };
+    }
+
+    function cloneSolverState(source) {
+      const assignments = {};
+      Object.entries(source.assignments).forEach(([date, dayAssign]) => {
+        assignments[date] = Object.fromEntries(shifts.map(shift => [shift, [...(dayAssign[shift] || [])]]));
+      });
+      return {
+        assignments,
+        load: { ...source.load },
+        roleLoad: cloneRoleLoad(source.roleLoad),
+        shiftLoad: cloneShiftLoad(source.shiftLoad),
+        onsiteWeekendLoad: { ...source.onsiteWeekendLoad },
+        softPenalty: source.softPenalty || 0
+      };
+    }
+
+    function cloneRoleLoad(roleLoad) {
+      return Object.fromEntries(Object.entries(roleLoad || {}).map(([role, values]) => [role, { ...values }]));
+    }
+
+    function cloneShiftLoad(shiftLoad) {
+      return Object.fromEntries(Object.entries(shiftLoad || {}).map(([id, values]) => [id, { ...values }]));
+    }
+
+    function generateJobPatterns(job, solverState, rules) {
+      if (job.type === "weekend") return generateWeekendPatterns(job.date, solverState, rules);
+      if (job.type === "early") return generateSingleShiftPatterns(job.date, "早", workdayRolePriority(rules), solverState, rules, 18);
+      if (job.type === "mid") return generateSingleShiftPatterns(job.date, "中", midShiftRolePriority(rules), solverState, rules, 18);
+      return generateEveningPatterns(job.date, solverState, rules);
+    }
+
+    function generateWeekendPatterns(date, solverState, rules) {
+      const rolePriority = weekendRolePriority(rules);
+      const first = rankedCandidates(date, "上", rolePriority, new Set(), solverState, rules).slice(0, 8);
+      const patterns = [];
+      for (const up of first) {
+        const used = new Set([up.id]);
+        const nextState = applyPatternToState(solverState, date, { "上": [up.id] }, rules);
+        const second = rankedCandidates(date, "下", rolePriority, used, nextState, rules).slice(0, 8);
+        second.forEach(down => patterns.push({ "上": [up.id], "下": [down.id] }));
+      }
+      return filterBalancedPatterns(patterns, solverState, date, rules).slice(0, 24);
+    }
+
+    function generateSingleShiftPatterns(date, shift, rolePriority, solverState, rules, limit = 20) {
+      const used = assignedIdsForDate(solverState.assignments[date]);
+      const patterns = rankedCandidates(date, shift, rolePriority, used, solverState, rules)
+        .slice(0, limit)
+        .map(person => ({ [shift]: [person.id] }));
+      return filterBalancedPatterns(patterns, solverState, date, rules);
+    }
+
+    function generateEveningPatterns(date, solverState, rules) {
+      const used = assignedIdsForDate(solverState.assignments[date]);
+      const rolePriority = workdayRolePriority(rules);
+      const late2 = rankedCandidates(date, "晚2", rolePriority, used, solverState, rules)
+        .slice(0, 8)
+        .map(person => ({ "晚2": [person.id] }));
+      const lateCandidates = rankedCandidates(date, "晚", rolePriority, used, solverState, rules).slice(0, 10);
+      const late = [];
+      for (let i = 0; i < lateCandidates.length; i += 1) {
+        for (let j = i + 1; j < lateCandidates.length; j += 1) {
+          late.push({ "晚": [lateCandidates[i].id, lateCandidates[j].id] });
+        }
+      }
+      return filterBalancedPatterns([...late2, ...late], solverState, date, rules).slice(0, 32);
+    }
+
+    function rankedCandidates(date, shift, rolePriority, used, solverState, rules) {
+      const roleRank = person => {
+        const rank = rolePriority.indexOf(person.role);
+        return rank === -1 ? rolePriority.length : rank;
+      };
+      return state.staff
+        .filter(person => rolePriority.includes(person.role) && !person.paused && !used.has(person.id) && isEligibleForShift(person, date, shift, rules) && canTakeShiftInSolver(person, date, shift, solverState, rules))
+        .sort((a, b) => {
+          const preferenceDiff = preferenceScore(a, date, shift, rules) - preferenceScore(b, date, shift, rules);
+          if (preferenceDiff !== 0) return preferenceDiff;
+          if (shift === "早") {
+            const earlyDiff = (solverState.shiftLoad[a.id]?.["早"] || 0) - (solverState.shiftLoad[b.id]?.["早"] || 0);
+            if (earlyDiff !== 0) return earlyDiff;
+          }
+          if (shift === "中") {
+            const midDiff = (solverState.shiftLoad[a.id]?.["中"] || 0) - (solverState.shiftLoad[b.id]?.["中"] || 0);
+            if (midDiff !== 0) return midDiff;
+          }
+          if (rules.alternateWeekendShifts && (shift === "上" || shift === "下")) {
+            const weekendDiff = projectedWeekendShiftImbalance(a.id, shift, solverState.shiftLoad) - projectedWeekendShiftImbalance(b.id, shift, solverState.shiftLoad);
+            if (weekendDiff !== 0) return weekendDiff;
+          }
+          const roleDiff = roleRank(a) - roleRank(b);
+          if (roleDiff !== 0) return roleDiff;
+          const roleLoadDiff = (solverState.roleLoad[a.role]?.[a.id] || 0) - (solverState.roleLoad[b.role]?.[b.id] || 0);
+          if (roleLoadDiff !== 0) return roleLoadDiff;
+          const loadDiff = (solverState.load[a.id] || 0) - (solverState.load[b.id] || 0);
+          if (loadDiff !== 0) return loadDiff;
+          return a.name.localeCompare(b.name, "zh-CN");
+        });
+    }
+
+    function filterBalancedPatterns(patterns, solverState, date, rules = readScheduleRules()) {
+      if (!patterns.length) return [];
+      const projectedPatterns = patterns.map(pattern => {
+        const projected = projectLoad(solverState.load, pattern);
+        return {
+          pattern,
+          range: onlineLoadRange(projected),
+          highLoad: maxOnlineLoad(projected),
+          score: scoreProjectedPattern(solverState, pattern, projected, rules)
+        };
+      });
+      const strict = projectedPatterns.filter(item => item.range <= rules.onlineMaxGap);
+      const minRange = Math.min(...projectedPatterns.map(item => item.range));
+      const source = (strict.length ? strict : projectedPatterns.filter(item => item.range === minRange))
+        .sort((a, b) => a.range - b.range || a.highLoad - b.highLoad || a.score - b.score)
+        .map(item => item.pattern);
+      return source;
+    }
+
+    function projectLoad(load, pattern) {
+      const projected = { ...load };
+      Object.entries(pattern).forEach(([shift, ids]) => {
+        ids.forEach(id => {
+          projected[id] = (projected[id] || 0) + (shiftHours[shift] || 0);
+        });
+      });
+      return projected;
+    }
+
+    function scoreProjectedPattern(solverState, pattern, projected = projectLoad(solverState.load, pattern), rules = readScheduleRules()) {
+      const onlineRange = onlineLoadRange(projected);
+      const onlineMax = maxOnlineLoad(projected);
+      let roleDelta = 0;
+      Object.entries(pattern).forEach(([shift, ids]) => {
+        ids.forEach(id => {
+          const person = staffById(id);
+          if (!person) return;
+          roleDelta += (solverState.roleLoad[person.role]?.[id] || 0) + (shiftHours[shift] || 0);
+        });
+      });
+      const onlineGapPenalty = Math.max(0, onlineRange - rules.onlineMaxGap) * 5000;
+      const weekendPenalty = rules.alternateWeekendShifts ? projectedWeekendPatternImbalance(solverState, pattern) * 60 : 0;
+      return onlineGapPenalty + onlineRange * 120 + onlineMax * 10 + roleDelta + weekendPenalty;
+    }
+
+    function applyPatternToState(solverState, date, pattern, rules = readScheduleRules()) {
+      const next = cloneSolverState(solverState);
+      Object.entries(pattern).forEach(([shift, ids]) => {
+        next.assignments[date][shift] = [...ids];
+        ids.forEach(id => {
+          applyLoadToSolver(next, id, shift);
+          const person = staffById(id);
+          if (person?.role === "现场运营" && isWeekend(date)) {
+            next.onsiteWeekendLoad[id] = (next.onsiteWeekendLoad[id] || 0) + 1;
+          }
+        });
+      });
+      const range = onlineLoadRange(next.load);
+      if (range > rules.onlineMaxGap) next.softPenalty += (range - rules.onlineMaxGap) * 80;
+      return next;
+    }
+
+    function applyLoadToSolver(solverState, personId, shift) {
+      const person = staffById(personId);
+      if (!person) return;
+      const hours = shiftHours[shift] || 0;
+      solverState.load[personId] = (solverState.load[personId] || 0) + hours;
+      if (!solverState.roleLoad[person.role]) solverState.roleLoad[person.role] = {};
+      solverState.roleLoad[person.role][personId] = (solverState.roleLoad[person.role][personId] || 0) + hours;
+      if (!solverState.shiftLoad[personId]) solverState.shiftLoad[personId] = Object.fromEntries(shifts.map(item => [item, 0]));
+      solverState.shiftLoad[personId][shift] = (solverState.shiftLoad[personId][shift] || 0) + 1;
+    }
+
+    function canTakeShiftInSolver(person, date, shift, solverState, rules) {
+      if (rules.noFreelancer && person.role === "自由人") return false;
+      if (shift === "中" && person.role === "自由人") return false;
+      if (shift === "中" && wasAssignedPreviousDayShiftInSolver(person.id, date, "中", solverState)) return false;
+      if (person.role !== "现场运营") return true;
+      if ((solverState.load[person.id] || 0) + (shiftHours[shift] || 0) > rules.onsiteMaxHours) return false;
+      if (isWeekend(date) && (solverState.onsiteWeekendLoad[person.id] || 0) >= rules.onsiteWeekendLimit) return false;
+      return true;
+    }
+
+    function wasAssignedPreviousDayShiftInSolver(personId, date, shift, solverState) {
+      const current = new Date(date + "T00:00:00");
+      current.setDate(current.getDate() - 1);
+      const prev = current.toISOString().slice(0, 10);
+      const dayAssign = solverState.assignments?.[prev] || state.assignments[prev];
+      return !!dayAssign && (dayAssign[shift] || []).includes(personId);
+    }
+
+    function onlineLoadRange(load) {
+      const values = state.staff
+        .filter(person => person.role === "线上运营" && !person.paused)
+        .map(person => load[person.id] || 0);
+      if (values.length < 2) return 0;
+      return Math.max(...values) - Math.min(...values);
+    }
+
+    function maxOnlineLoad(load) {
+      const values = state.staff
+        .filter(person => person.role === "线上运营" && !person.paused)
+        .map(person => load[person.id] || 0);
+      return values.length ? Math.max(...values) : 0;
+    }
+
+    function scoreSolverState(solverState, rules = readScheduleRules()) {
+      const onlineRange = onlineLoadRange(solverState.load);
+      const roleSpread = Object.values(solverState.roleLoad).reduce((sum, values) => {
+        const nums = Object.values(values);
+        return nums.length ? sum + (Math.max(...nums) - Math.min(...nums)) : sum;
+      }, 0);
+      const earlyCounts = state.staff
+        .filter(person => !person.paused && isAllowedByShiftCheckbox(person, `${state.month}-01`, "早", rules))
+        .map(person => solverState.shiftLoad[person.id]?.["早"] || 0);
+      const earlySpread = earlyCounts.length ? Math.max(...earlyCounts) - Math.min(...earlyCounts) : 0;
+      const midCounts = state.staff
+        .filter(person => !person.paused && person.role !== "自由人" && isAllowedByShiftCheckbox(person, `${state.month}-01`, "中", rules))
+        .map(person => solverState.shiftLoad[person.id]?.["中"] || 0);
+      const midSpread = midCounts.length ? Math.max(...midCounts) - Math.min(...midCounts) : 0;
+      const weekendImbalance = rules.alternateWeekendShifts ? weekendShiftImbalanceTotal(solverState.shiftLoad) : 0;
+      return (solverState.softPenalty || 0) + Math.max(0, onlineRange - rules.onlineMaxGap) * 5000 + onlineRange * 120 + roleSpread * 8 + earlySpread * 20 + midSpread * 28 + weekendImbalance * 50;
+    }
+
+    function projectedWeekendShiftImbalance(personId, shift, shiftLoad) {
+      const up = (shiftLoad[personId]?.["上"] || 0) + (shift === "上" ? 1 : 0);
+      const down = (shiftLoad[personId]?.["下"] || 0) + (shift === "下" ? 1 : 0);
+      return Math.abs(up - down);
+    }
+
+    function projectedWeekendPatternImbalance(solverState, pattern) {
+      const affected = new Set(Object.values(pattern).flat());
+      let total = 0;
+      affected.forEach(id => {
+        let up = solverState.shiftLoad[id]?.["上"] || 0;
+        let down = solverState.shiftLoad[id]?.["下"] || 0;
+        Object.entries(pattern).forEach(([shift, ids]) => {
+          if (!ids.includes(id)) return;
+          if (shift === "上") up += 1;
+          if (shift === "下") down += 1;
+        });
+        total += Math.abs(up - down);
+      });
+      return total;
+    }
+
+    function weekendShiftImbalanceTotal(shiftLoad) {
+      return state.staff
+        .filter(person => !person.paused && person.role !== "自由人")
+        .reduce((sum, person) => sum + Math.abs((shiftLoad[person.id]?.["上"] || 0) - (shiftLoad[person.id]?.["下"] || 0)), 0);
+    }
+
+    function buildRoleLoad() {
+      const roleLoad = {};
+      state.staff.forEach(person => {
+        if (!roleLoad[person.role]) roleLoad[person.role] = {};
+        roleLoad[person.role][person.id] = 0;
+      });
+      return roleLoad;
+    }
+
+    function buildShiftLoad() {
+      return Object.fromEntries(state.staff.map(person => [person.id, Object.fromEntries(shifts.map(shift => [shift, 0]))]));
+    }
+
+    function applyLoad(personId, shift, load, roleLoad, shiftLoad) {
+      const person = staffById(personId);
+      if (!person) return;
+      const hours = shiftHours[shift] || 0;
+      load[personId] = (load[personId] || 0) + hours;
+      if (!roleLoad[person.role]) roleLoad[person.role] = {};
+      roleLoad[person.role][personId] = (roleLoad[person.role][personId] || 0) + hours;
+      if (!shiftLoad[personId]) shiftLoad[personId] = Object.fromEntries(shifts.map(item => [item, 0]));
+      shiftLoad[personId][shift] = (shiftLoad[personId][shift] || 0) + 1;
+    }
+
+    function assignedIdsForDate(dayAssign = {}) {
+      return new Set(shifts.flatMap(shift => dayAssign[shift] || []));
+    }
+
+    function pickPeople(date, rolePriority, used, count, load, roleLoad, shiftLoad, shift, onsiteWeekendLoad = {}, rules = readScheduleRules()) {
+      const notUsed = person => !used.has(person.id);
+      let pool = state.staff.filter(person => !person.paused && notUsed(person) && isEligibleForShift(person, date, shift, rules) && canTakeOnsiteShift(person, date, shift, load, onsiteWeekendLoad, rules));
+
+      const roleRank = person => {
+        const rank = rolePriority.indexOf(person.role);
+        return rank === -1 ? rolePriority.length : rank;
+      };
+
+      const selected = [];
+      while (selected.length < count && pool.length) {
+        pool.sort((a, b) => {
+          const preferenceDiff = preferenceScore(a, date, shift, rules) - preferenceScore(b, date, shift, rules);
+          if (preferenceDiff !== 0) return preferenceDiff;
+          if (shift === "早") {
+            const earlyDiff = (shiftLoad[a.id]?.["早"] || 0) - (shiftLoad[b.id]?.["早"] || 0);
+            if (earlyDiff !== 0) return earlyDiff;
+          }
+          const roleDiff = roleRank(a) - roleRank(b);
+          if (roleDiff !== 0) return roleDiff;
+          const roleLoadDiff = (roleLoad[a.role]?.[a.id] || 0) - (roleLoad[b.role]?.[b.id] || 0);
+          if (roleLoadDiff !== 0) return roleLoadDiff;
+          const loadDiff = (load[a.id] || 0) - (load[b.id] || 0);
+          if (loadDiff !== 0) return loadDiff;
+          return a.name.localeCompare(b.name, "zh-CN");
+        });
+        const person = pool.shift();
+        selected.push(person.id);
+        used.add(person.id);
+        applyLoad(person.id, shift, load, roleLoad, shiftLoad);
+        if (person.role === "现场运营" && isWeekend(date)) onsiteWeekendLoad[person.id] = (onsiteWeekendLoad[person.id] || 0) + 1;
+        pool = pool.filter(candidate => candidate.id !== person.id);
+      }
+      return selected;
+    }
+
+    function canTakeOnsiteShift(person, date, shift, load, onsiteWeekendLoad, rules = readScheduleRules()) {
+      if (person.role !== "现场运营") return true;
+      if ((load[person.id] || 0) + (shiftHours[shift] || 0) > rules.onsiteMaxHours) return false;
+      if (isWeekend(date) && (onsiteWeekendLoad[person.id] || 0) >= rules.onsiteWeekendLimit) return false;
+      return true;
+    }
+
+    function isAllowedByShiftCheckbox(person, date, shift, rules = readScheduleRules()) {
+      const allowed = rules.personalAllowed?.[person.name] || inferAllowedShifts();
+      if (shift === "早") return !!allowed.early;
+      if (shift === "中") return !!allowed.mid && person.role !== "自由人";
+      if (shift === "晚") return !!allowed.late;
+      if (shift === "晚2") return !!allowed.late2;
+      if (shift === "上" || shift === "下") {
+        return weekdayLabel(date) === "周六" ? !!allowed.sat : !!allowed.sun;
+      }
+      return true;
+    }
+
+    function isEligibleForShift(person, date, shift, rules = readScheduleRules()) {
+      const day = weekdayLabel(date);
+      const weekend = isWeekend(date);
+      const monthDay = Number(date.slice(8, 10));
+      const desc = String(rules.personalDesc?.[person.name] || "");
+      if (!isAllowedByShiftCheckbox(person, date, shift, rules)) return false;
+      if (shift === "中" && wasAssignedPreviousDayShift(person.id, date, "中")) return false;
+      if (rules.personalRulesRequired) {
+        if (/每个?月\s*12\s*号之后|12\s*号之后/.test(desc) && monthDay < 12) return false;
+        if (/周日不值班|不值周日|周日不排/.test(desc) && day === "周日") return false;
+        if (/周六不值班|不值周六|不值周六班|周六不排/.test(desc) && day === "周六") return false;
+        if (/只值晚上|只值晚班/.test(desc) && !weekend && shift === "早") return false;
+        if (/只值晚上|只值晚班/.test(desc) && !weekend && shift === "中") return false;
+        if (/只值.*非工作日|只值.*节假日/.test(desc) && !weekend && !["晚", "晚2"].includes(shift)) return false;
+        if (/不值晚2|不排晚2|不值连续\s*4\s*小时|不要晚上连续\s*4\s*小时|不值.*4\s*小时晚班/.test(desc) && shift === "晚2") return false;
+        if (!weekend && shift === "早" && /不值(?:工作日)?早班|不要(?:工作日)?早班|不能(?:工作日)?早班|不排(?:工作日)?早班/.test(desc)) return false;
+        if (shift === "早" && /不值早班|不要早班|不能早班|不排早班/.test(desc)) return false;
+      }
+      return true;
+    }
+
+    function preferenceScore(person, date, shift, rules = readScheduleRules()) {
+      const day = weekdayLabel(date);
+      const desc = String(rules.personalDesc?.[person.name] || "");
+      let score = 0;
+      if (/喜欢周五晚班/.test(desc) && day === "周五" && shift === "晚") score -= 8;
+      if (/尽量避免连续几天值班|不喜欢连续几天值班/.test(desc) && wasAssignedPreviousDay(person.id, date)) score += 12;
+      return score;
+    }
+
+    function wasAssignedPreviousDay(personId, date) {
+      return shifts.some(shift => wasAssignedPreviousDayShift(personId, date, shift));
+    }
+
+    function wasAssignedPreviousDayShift(personId, date, shift) {
+      const current = new Date(date + "T00:00:00");
+      current.setDate(current.getDate() - 1);
+      const prev = current.toISOString().slice(0, 10);
+      const dayAssign = state.assignments[prev];
+      return !!dayAssign && (dayAssign[shift] || []).includes(personId);
+    }
+
+    function render(options = {}) {
+      els.lockState.textContent = state.unlocked ? `已登录${currentUser ? `：${currentUser}` : ""}` : "未登录";
+      els.lockState.classList.toggle("open", state.unlocked);
+      els.unlockBox.classList.toggle("expanded", unlockExpanded && !state.unlocked);
+      els.unlockBox.classList.toggle("unlocked", state.unlocked);
+      els.lockBtn.disabled = !state.unlocked;
+      if (!els.usernameInput.value && currentUser) els.usernameInput.value = currentUser;
+      els.protectedSettings.hidden = !state.unlocked;
+      els.trendPanel.hidden = !state.unlocked;
+      els.syncRulesBtn.disabled = !state.unlocked;
+      els.autoScheduleBtn.disabled = !state.unlocked;
+      els.addStaffBtn.disabled = !state.unlocked;
+      els.undoBtn.disabled = !undoStack.length;
+      els.confirmScheduleSaveBtn.disabled = !pendingScheduleDbSave;
+      els.confirmScheduleSaveBtn.textContent = pendingScheduleDbSave
+        ? `确认调整排班${pendingScheduleSaveDetails.length ? `（${pendingScheduleSaveDetails.length}）` : ""}`
+        : "确认调整排班";
+      els.resetBtn.disabled = !state.unlocked;
+      els.clearRestBtn.disabled = false;
+      syncYearMonthControls();
+      els.monthInput.value = state.month;
+      els.assignDate.value = state.assignDate;
+      if (!els.restDate.value || !els.restDate.value.startsWith(state.month)) els.restDate.value = state.assignDate;
+      els.showDesc.checked = state.showDesc;
+      els.rulesText.value = state.rulesText || defaultRulesText();
+      renderStaff();
+      renderRestOptions();
+      renderSummary();
+      renderTable();
+      refreshTrendChart();
+      saveState(options);
+    }
+
+    function renderStaff() {
+      if (!state.staff.length) {
+        els.staffList.innerHTML = `<div class="empty">暂无人员</div>`;
+        return;
+      }
+
+      const roles = ["现场运营", "线上运营", "自由人"];
+      const filters = ["全部", ...roles, "已暂停"];
+      if (!filters.includes(staffFilter)) staffFilter = "全部";
+      const people = state.staff.filter(person => {
+        if (staffFilter === "全部") return true;
+        if (staffFilter === "已暂停") return person.paused;
+        return person.role === staffFilter;
+      });
+      const countFor = filter => {
+        if (filter === "全部") return state.staff.length;
+        if (filter === "已暂停") return state.staff.filter(person => person.paused).length;
+        return state.staff.filter(person => person.role === filter).length;
+      };
+      const chips = filters.map(filter => `
+        <button type="button" class="secondary staff-chip ${staffFilter === filter ? "active" : ""}" data-action="staff-filter" data-filter="${filter}">
+          ${filter} ${countFor(filter)}
+        </button>
+      `).join("");
+      const rows = people.map(person => {
+        const nameCell = editingStaffNameId === person.id && state.unlocked
+          ? `<input class="staff-name-input" data-action="staff-name" data-id="${person.id}" value="${escapeAttr(person.name)}">`
+          : `<button type="button" class="staff-field-text staff-name-text" data-action="edit-staff-name" data-id="${person.id}" title="${state.unlocked ? "点击编辑姓名" : "解锁后可编辑"}" ${state.unlocked ? "" : "disabled"}>${escapeHTML(person.name)}</button>`;
+        const descText = person.desc || "未填写";
+        const descCell = editingStaffDescId === person.id && state.unlocked
+          ? `<textarea data-action="staff-desc" data-id="${person.id}">${escapeHTML(person.desc || "")}</textarea>`
+          : `<button type="button" class="staff-field-text staff-desc-text" data-action="edit-staff-desc" data-id="${person.id}" title="${state.unlocked ? "点击编辑值班描述" : "解锁后可编辑"}" ${state.unlocked ? "" : "disabled"}>${escapeHTML(descText)}</button>`;
+        const roleCell = editingStaffRoleId === person.id && state.unlocked
+          ? `<select data-action="staff-role" data-id="${person.id}">
+              ${roles.map(item => `<option value="${item}" ${person.role === item ? "selected" : ""}>${item}</option>`).join("")}
+            </select>`
+          : `<button type="button" class="role-tag role-tag-${person.role}" data-action="edit-staff-role" data-id="${person.id}" title="${state.unlocked ? "点击编辑身份" : "解锁后可编辑"}" ${state.unlocked ? "" : "disabled"}>${escapeHTML(person.role)}</button>`;
+        const allowed = person.allowedShifts || normalizeAllowedShifts(null, person);
+        const allowCell = key => {
+          const blocked = key === "mid" && person.role === "自由人";
+          return `
+          <td class="shift-allow-col">
+            <label class="shift-allow-label" title="${blocked ? "自由人不参与中班" : state.unlocked ? "点击调整可值班类型" : "解锁后可调整"}">
+              <input type="checkbox" data-action="staff-allowed-shift" data-id="${person.id}" data-shift="${key}" ${allowed[key] && !blocked ? "checked" : ""} ${state.unlocked && !blocked ? "" : "disabled"}>
+            </label>
+          </td>
+        `;
+        };
+        return `
+          <tr>
+            <td class="name-col">${nameCell}</td>
+            <td class="role-col">${roleCell}</td>
+            ${allowCell("early")}
+            ${allowCell("mid")}
+            ${allowCell("late")}
+            ${allowCell("late2")}
+            ${allowCell("sat")}
+            ${allowCell("sun")}
+            <td class="desc-col" style="${state.showDesc ? "" : "display:none"}">${descCell}</td>
+            <td class="status-col">
+              <button type="button" class="status-badge ${person.paused ? "paused" : ""}" data-action="staff-toggle-paused" data-id="${person.id}" title="${person.paused ? "点击恢复排班" : "点击暂停排班"}" ${state.unlocked ? "" : "disabled"}>
+                ${person.paused ? "暂停" : "正常"}
+              </button>
+            </td>
+            <td class="action-col">
+              <button class="secondary staff-delete-btn" data-action="staff-delete" data-id="${person.id}" title="删除" aria-label="删除" ${state.unlocked ? "" : "disabled"}>
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 6h18"></path>
+                  <path d="M8 6V4h8v2"></path>
+                  <path d="M6 6l1 15h10l1-15"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      els.staffList.innerHTML = `
+        <div class="staff-filter-bar">
+          <div class="staff-filter-chips">${chips}</div>
+          <div class="staff-count-note">显示 ${people.length} / ${state.staff.length} 人</div>
+        </div>
+        <div class="staff-table-wrap">
+          <table class="staff-info-table">
+            <thead>
+              <tr>
+                <th class="name-col">姓名</th>
+                <th class="role-col">身份</th>
+                <th class="shift-allow-col">早班</th>
+                <th class="shift-allow-col">中班</th>
+                <th class="shift-allow-col">晚班</th>
+                <th class="shift-allow-col">晚2班</th>
+                <th class="shift-allow-col">周六班</th>
+                <th class="shift-allow-col">周日班</th>
+                <th class="desc-col" style="${state.showDesc ? "" : "display:none"}">补充值班描述</th>
+                <th class="status-col">状态</th>
+                <th class="action-col">操作</th>
+              </tr>
+            </thead>
+            <tbody>${rows || `<tr><td colspan="11" class="muted">暂无人员</td></tr>`}</tbody>
+          </table>
+        </div>
+      `;
+    }
+    function renderRestOptions() {
+      els.restStaff.innerHTML = state.staff.map(person => `<option value="${person.id}">${escapeHTML(person.name)}</option>`).join("");
+      if (!els.restDate.value) els.restDate.value = state.assignDate;
+      els.restList.hidden = !restListVisible;
+      els.clearRestBtn.textContent = restListVisible ? "收起记录" : "查看调休记录";
+
+      const end = localTodayDate();
+      end.setDate(end.getDate() + 30);
+      const endDate = dateToISO(end);
+      const start = localTodayDate();
+      start.setDate(start.getDate() - 30);
+      const startDate = dateToISO(start);
+      const recentRests = state.rests.filter(rest => rest.date >= startDate && rest.date <= endDate);
+      if (!recentRests.length) {
+        els.restList.innerHTML = `<div class="empty">近 1 个月暂无调休记录</div>`;
+        return;
+      }
+      els.restList.innerHTML = recentRests
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map(rest => {
+          const person = staffById(rest.personId);
+          return `
+            <div class="rest-record">
+              <div class="rest-dot" aria-hidden="true"></div>
+              <div class="rest-record-main">
+                <div class="rest-record-top">
+                  <div class="rest-record-title">
+                    <time>${escapeHTML(rest.date)}</time>
+                    <span class="rest-person">${escapeHTML(person?.name || "已删除人员")}</span>
+                    <span class="rest-hours-badge">${formatNum(rest.hours)} 小时</span>
+                  </div>
+                  <button class="secondary rest-delete-btn" data-action="rest-delete" data-id="${rest.id}" title="删除" aria-label="删除">
+                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18"></path>
+                      <path d="M8 6V4h8v2"></path>
+                      <path d="M6 6l1 15h10l1-15"></path>
+                      <path d="M10 11v6"></path>
+                      <path d="M14 11v6"></path>
+                    </svg>
+                  </button>
+                </div>
+                <div class="desc rest-record-detail">${escapeHTML(normalizeRestNote(rest.note, rest.hours, rest.date))}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+    }
+    function renderSummary() {
+      const people = state.staff.length;
+      const totalDuty = state.staff.reduce((sum, person) => sum + calcStats(person.id).duty, 0);
+      const totalRest = state.staff.reduce((sum, person) => sum + calcStats(person.id).rest, 0);
+      const restUnderEightPeople = state.staff.filter(person => person.role === "线上运营" && calcStats(person.id).rest < 8);
+      const arrangedDays = daysInMonth(state.month).filter(date => {
+        const day = state.assignments[date];
+        return day && shifts.some(shift => (day[shift] || []).length);
+      }).length;
+      const restUnderEightNames = restUnderEightPeople.map(person => {
+        const stats = calcStats(person.id);
+        return `${escapeHTML(person.name)}（${formatNum(stats.rest)}小时）`;
+      });
+      const visibleRiskNames = restUnderEightNames.slice(0, 5).join("、");
+      const hiddenRiskCount = Math.max(0, restUnderEightNames.length - 5);
+      const selectedDuty = selectedDateDutySummary();
+      const selectedClass = isValidDutyDay(state.assignDate || `${state.month}-01`) ? "ok" : "issue";
+      const metrics = [
+        ["人员", String(people), "当前名单人数"],
+        ["已排日期", String(arrangedDays), "本月已有值班安排"],
+        ["值班小时", formatNum(totalDuty), "本月已安排"],
+        ["调休小时", formatNum(totalRest), "本月已记录"]
+      ].map(item => `
+        <div class="metric compact">
+          <span>${item[0]}</span>
+          <b>${item[1]}</b>
+          <span>${item[2]}</span>
+        </div>
+      `).join("");
+      const riskDetail = restUnderEightPeople.length
+        ? `${visibleRiskNames}${hiddenRiskCount ? ` 等 ${restUnderEightPeople.length} 人` : ""}`
+        : "本月线上运营调休时间均已达到 8 小时";
+      const riskList = riskListExpanded && restUnderEightNames.length
+        ? `<div class="alert-list">${restUnderEightNames.map(name => `<span class="alert-person">${name}</span>`).join("")}</div>`
+        : "";
+      const riskToggle = restUnderEightNames.length > 5
+        ? `<button type="button" class="secondary alert-toggle" data-action="toggle-risk-list">${riskListExpanded ? "收起名单" : "展开名单"}</button>`
+        : "";
+      els.summaryStrip.innerHTML = `
+        <div class="metric selected-duty ${selectedClass}">
+          <div class="selected-duty-head">
+            <div>
+              <span>所选日期</span>
+              <b>${selectedDuty.title}</b>
+              <span>${selectedDuty.subtitle}</span>
+            </div>
+            <button type="button" class="secondary selected-duty-action" data-action="open-rest">记录调休</button>
+          </div>
+          <div class="metric-list">${selectedDuty.names}</div>
+        </div>
+        <div>
+          <div class="metric-grid">${metrics}</div>
+          <div class="alert-strip ${restUnderEightPeople.length ? "" : "is-clear"}">
+            <div class="alert-count">${restUnderEightPeople.length}</div>
+            <div class="alert-body">
+              <div class="alert-title">本月线上运营调休时间不足 8 小时</div>
+              <div class="alert-detail">${riskDetail}</div>
+              ${riskToggle}
+              ${riskList}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectedDateDutySummary() {
+      const date = state.assignDate || `${state.month}-01`;
+      const dayAssign = state.assignments[date] || {};
+      const parts = shifts
+        .map(shift => {
+          const names = (dayAssign[shift] || [])
+            .map(id => staffById(id)?.name)
+            .filter(Boolean);
+          return names.length ? `${shift}：${names.join("、")}` : "";
+        })
+        .filter(Boolean);
+      return {
+        title: `${date.slice(5).replace("-", "/")} ${weekdayLabel(date)}`,
+        subtitle: `${isWeekend(date) ? "非工作日值班人员" : "工作日值班人员"} · ${isValidDutyDay(date) ? "排班完整" : "排班异常"}`,
+        names: parts.join("；") || "暂无安排"
+      };
+    }
+
+    function editableShiftsForDate(dateStr) {
+      return isWeekend(dateStr) ? ["上", "下"] : ["早", "中", "晚", "晚2"];
+    }
+
+    function shiftEditorHTML(dateStr, personId, currentShift) {
+      const options = [`<option value="">-</option>`]
+        .concat(editableShiftsForDate(dateStr).map(shift => `<option value="${shift}" ${currentShift === shift ? "selected" : ""}>${shift}</option>`))
+        .join("");
+      return `<select class="shift-edit" data-action="edit-duty-shift" data-date="${dateStr}" data-person="${personId}" aria-label="调整值班班次">${options}</select>`;
+    }
+
+    function isValidDutyDay(dateStr) {
+      const dayAssign = state.assignments[dateStr] || {};
+      const count = shift => (dayAssign[shift] || []).length;
+      if (isWeekend(dateStr)) {
+        return count("上") === 1 && count("下") === 1 && count("早") === 0 && count("中") === 0 && count("晚") === 0 && count("晚2") === 0;
+      }
+      const hasEarly = count("早") === 1;
+      const hasMid = isPast(dateStr) ? true : count("中") === 1;
+      const hasTwoLate = count("晚") === 2 && count("晚2") === 0;
+      const hasLate2 = count("晚") === 0 && count("晚2") === 1;
+      return hasEarly && hasMid && (hasTwoLate || hasLate2) && count("上") === 0 && count("下") === 0;
+    }
+
+    function dutyDayIssue(dateStr) {
+      if (isValidDutyDay(dateStr)) return "";
+      return isWeekend(dateStr)
+        ? "异常：非工作日应为 1 个上 + 1 个下"
+        : "异常：工作日应为 1 个早 + 1 个中 + 2 个晚，或 1 个早 + 1 个中 + 1 个晚2";
+    }
+
+    function hasDutyInCurrentMonth(personId) {
+      return daysInMonth(state.month).some(date =>
+        shifts.some(shift => (state.assignments[date]?.[shift] || []).includes(personId))
+      );
+    }
+
+    function compareNameByPinyin(a, b) {
+      return a.name.localeCompare(b.name, "zh-Hans-CN-u-co-pinyin", { sensitivity: "base" });
+    }
+
+    function sortedSchedulePeople() {
+      const roleOrder = { "线上运营": 0, "现场运营": 1, "自由人": 2 };
+      return [...state.staff].sort((a, b) => {
+        const aNoDuty = hasDutyInCurrentMonth(a.id) ? 0 : 1;
+        const bNoDuty = hasDutyInCurrentMonth(b.id) ? 0 : 1;
+        if (aNoDuty !== bNoDuty) return aNoDuty - bNoDuty;
+        if (aNoDuty) return compareNameByPinyin(a, b);
+        const roleDiff = (roleOrder[a.role] ?? 9) - (roleOrder[b.role] ?? 9);
+        return roleDiff || compareNameByPinyin(a, b);
+      });
+    }
+
+    function renderTable() {
+      const dates = daysInMonth(state.month);
+      els.tableHint.textContent = `${state.month} · ${dates.length} 天`;
+      if (els.scheduleSubtitle) {
+        const selectedDate = state.assignDate || `${state.month}-01`;
+        els.scheduleSubtitle.textContent = `${state.month} 排班概览 · 当前查看 ${selectedDate.slice(5).replace("-", "/")} ${weekdayLabel(selectedDate)}`;
+      }
+      if (!state.staff.length) {
+        els.scheduleTable.innerHTML = `<div class="empty">请先添加人员</div>`;
+        return;
+      }
+
+      const summaryHeads = ["早<br><span>个</span>", "中<br><span>个</span>", "晚<br><span>个</span>", "晚2<br><span>个</span>", "上<br><span>个</span>", "下<br><span>个</span>", "值班<br><span>小时</span>", "调休<br><span>小时</span>", "上月<br><span>小时</span>", "剩余<br><span>小时</span>"];
+      const head = `
+        <thead>
+          <tr>
+            <th class="sticky-name">人员</th>
+            <th class="sticky-shift">类型</th>
+            ${dates.map(date => `<th class="date-cell ${isValidDutyDay(date) ? "" : "invalid-day"} ${isWeekend(date) ? "weekend" : ""} ${date === todayISO() ? "today" : ""} ${date === state.assignDate ? "selected-date" : ""}" data-date="${date}" title="${dutyDayIssue(date)}">${date.slice(8)}<br>${weekdayLabel(date)}</th>`).join("")}
+            ${summaryHeads.map(text => `<th class="summary-col"><span class="unit-head">${text}</span></th>`).join("")}
+          </tr>
+        </thead>
+      `;
+
+      const body = sortedSchedulePeople().map(person => {
+        const stats = calcStats(person.id);
+        return allRows.map((rowName, index) => {
+          const dateCells = dates.map(date => {
+            const editableDuty = rowName === "值班" && canEditDutyDate(date);
+            const className = `date-cell ${isValidDutyDay(date) ? "" : "invalid-day"} ${editableDuty ? "editable-duty" : ""} ${isWeekend(date) ? "weekend" : ""} ${date === todayISO() ? "today" : ""} ${date === state.assignDate ? "selected-date" : ""}`;
+            if (rowName === "休息") {
+              const hours = state.rests
+                .filter(rest => rest.personId === person.id && rest.date === date)
+                .reduce((sum, rest) => sum + Number(rest.hours || 0), 0);
+              return `<td class="${className}" data-date="${date}">${hours ? `<span class="rest-hours">${formatNum(hours)}</span>` : ""}</td>`;
+            }
+            const assignedShifts = shifts
+              .filter(shift => (state.assignments[date]?.[shift] || []).includes(person.id))
+            const marks = assignedShifts
+              .map(shift => `<span class="shift-mark mark-${shift}">${shift}</span>`)
+              .join(" ");
+            if (editableDuty) {
+              const isEditing = editingDutyCell?.date === date && editingDutyCell?.personId === person.id;
+              const content = isEditing ? shiftEditorHTML(date, person.id, assignedShifts[0] || "") : marks;
+              return `<td class="${className} ${isEditing ? "editing-duty" : ""}" data-date="${date}" data-action="open-duty-editor" data-person="${person.id}">${content}</td>`;
+            }
+            return `<td class="${className}" data-date="${date}">${marks}</td>`;
+          }).join("");
+          const summary = [
+            rowName === "值班" ? stats["早"] : "",
+            rowName === "值班" ? stats["中"] : "",
+            rowName === "值班" ? stats["晚"] : "",
+            rowName === "值班" ? stats["晚2"] : "",
+            rowName === "值班" ? stats["上"] : "",
+            rowName === "值班" ? stats["下"] : "",
+            rowName === "值班" ? formatNum(stats.duty) : "",
+            rowName === "休息" ? formatNum(stats.rest) : "",
+            rowName === "值班" ? formatNum(stats.prev) : "",
+            rowName === "值班" ? formatNum(stats.remain) : ""
+          ].map((value, i) => `<td class="summary-col ${i === 9 && Number(value) >= 8 ? "warn-cell" : ""}">${value}</td>`).join("");
+          const nameCell = index === 0 ? `<td class="sticky-name person-name-cell" rowspan="${allRows.length}">${escapeHTML(person.name)}</td>` : "";
+          return `
+            <tr class="${index === 0 ? "person-break" : ""}">
+              ${nameCell}
+              <td class="sticky-shift">${rowName}</td>
+              ${dateCells}
+              ${summary}
+            </tr>
+          `;
+        }).join("");
+      }).join("");
+
+      els.scheduleTable.innerHTML = `<table>${head}<tbody>${body}</tbody></table>`;
+    }
+
+    function trendRows(month = state.month) {
+      return sortedSchedulePeople().map(person => {
+        const stats = calcStats(person.id, month);
+        return {
+          name: person.name,
+          early: stats["早"],
+          mid: stats["中"],
+          late: stats["晚"] + stats["晚2"],
+          weekend: stats["上"] + stats["下"],
+          duty: stats.duty,
+          rest: stats.rest
+        };
+      }).sort((a, b) => b.duty - a.duty || b.rest - a.rest);
+    }
+
+    function refreshTrendChart() {
+      window.clearTimeout(window.trendChartRefreshTimer);
+      if (!state.unlocked) return;
+      window.trendChartRefreshTimer = window.setTimeout(() => {
+        window.requestAnimationFrame(renderTrendChart);
+      }, 0);
+    }
+
+    function renderTrendChart() {
+      const canvas = els.trendChart;
+      if (!canvas) return;
+      const rows = trendRows(state.month);
+      const cssWidth = Math.max(canvas.parentElement?.clientWidth || 900, 760);
+      const rowHeight = 28;
+      const top = 42;
+      const bottom = 28;
+      const height = Math.max(320, top + bottom + rows.length * rowHeight);
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.ceil(cssWidth * ratio);
+      canvas.height = Math.ceil(height * ratio);
+      canvas.style.height = `${height}px`;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(ratio, ratio);
+      ctx.clearRect(0, 0, cssWidth, height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cssWidth, height);
+
+      const nameW = 96;
+      const freqX = nameW + 12;
+      const freqW = Math.max(220, Math.floor(cssWidth * 0.34));
+      const hourX = freqX + freqW + 58;
+      const hourLabelW = 86;
+      const hourW = Math.max(260, cssWidth - hourX - hourLabelW - 18);
+      const maxFreq = Math.max(1, ...rows.map(row => row.early + row.mid + row.late + row.weekend));
+      const maxHour = Math.max(1, ...rows.map(row => Math.max(row.duty, row.rest)));
+
+      ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#6e6e73";
+      ctx.textBaseline = "middle";
+      ctx.fillText("人员", 8, 18);
+      ctx.fillText("班次频次", freqX, 18);
+      ctx.fillText(`${state.month} 值班 / 调休小时`, hourX, 18);
+
+      ctx.strokeStyle = "#edf0f4";
+      ctx.lineWidth = 1;
+      [0, 0.25, 0.5, 0.75, 1].forEach(tick => {
+        const x = hourX + tick * hourW;
+        ctx.beginPath();
+        ctx.moveTo(x, top - 10);
+        ctx.lineTo(x, height - bottom + 4);
+        ctx.stroke();
+      });
+
+      rows.forEach((row, index) => {
+        const y = top + index * rowHeight;
+        const midY = y + 12;
+        if (index % 2 === 0) {
+          ctx.fillStyle = "#fbfbfd";
+          ctx.fillRect(0, y - 2, cssWidth, rowHeight);
+        }
+
+        ctx.fillStyle = "#1d1d1f";
+        ctx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(row.name, 8, midY);
+
+        let cursor = freqX;
+        const freqTotal = row.early + row.mid + row.late + row.weekend;
+        [
+          ["early", row.early, "#7ebce1"],
+          ["mid", row.mid, "#e4a5bc"],
+          ["late", row.late, "#5280ac"],
+          ["weekend", row.weekend, "#e3b66f"]
+        ].forEach(([, value, color]) => {
+          const width = freqTotal ? Math.max(2, value / maxFreq * freqW) : 0;
+          if (width > 0) {
+            ctx.fillStyle = color;
+            ctx.fillRect(cursor, midY - 6, width, 12);
+            cursor += width;
+          }
+        });
+        ctx.fillStyle = "#6e6e73";
+        ctx.font = "500 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.fillText(`${row.early}/${row.mid}/${row.late}/${row.weekend}`, freqX + freqW + 8, midY);
+
+        const dutyW = row.duty / maxHour * hourW;
+        const restW = row.rest / maxHour * hourW;
+        ctx.fillStyle = "rgba(181,166,212,0.72)";
+        ctx.fillRect(hourX, midY - 8, dutyW, 7);
+        ctx.fillStyle = "rgba(201,119,155,0.66)";
+        ctx.fillRect(hourX, midY + 2, restW, 7);
+        ctx.fillStyle = "#1d1d1f";
+        ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        const hourLabel = `${formatNum(row.duty)}h / ${formatNum(row.rest)}h`;
+        const labelW = ctx.measureText(hourLabel).width;
+        const labelX = Math.min(hourX + Math.max(dutyW, restW) + 8, cssWidth - labelW - 10);
+        ctx.fillText(hourLabel, labelX, midY);
+      });
+
+      ctx.fillStyle = "#8a8a8e";
+      ctx.font = "500 11px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("频次格式：早/中/晚/周末", cssWidth - 8, height - 12);
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function escapeAttr(value) {
+      return escapeHTML(value).replaceAll("\n", " ");
+    }
+
+    function formatNum(value) {
+      const num = Number(value || 0);
+      return Number.isInteger(num) ? String(num) : num.toFixed(1);
+    }
+
+    function formatChineseDate(dateStr) {
+      if (!dateStr) return "";
+      const [, month, day] = dateStr.match(/^\d{4}-(\d{2})-(\d{2})$/) || [];
+      if (!month || !day) return dateStr;
+      return `${Number(month)}月${Number(day)}日`;
+    }
+
+    function parseRestNote(note) {
+      const text = String(note || "").trim();
+      const result = {};
+      const matchedPerson = [...state.staff]
+        .filter(person => person.name && text.includes(person.name))
+        .sort((a, b) => b.name.length - a.name.length)[0];
+      if (matchedPerson) result.personId = matchedPerson.id;
+      const hourMatch = text.match(/(\d+(?:\.\d+)?)\s*(?:个)?小时/);
+      if (hourMatch) result.hours = Number(hourMatch[1]);
+
+      const today = new Date(`${todayISO()}T00:00:00`);
+      if (/后天/.test(text)) result.date = addDaysISO(2);
+      else if (/明天|明日/.test(text)) result.date = addDaysISO(1);
+      else if (/昨天|昨日/.test(text)) result.date = addDaysISO(-1);
+      else if (/今天|今日/.test(text)) result.date = todayISO();
+      else {
+        let dateMatch = text.match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+        if (dateMatch) {
+          result.date = isoFromParts(dateMatch[1], dateMatch[2], dateMatch[3]);
+        } else {
+          dateMatch = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]?/);
+          if (dateMatch) result.date = isoFromParts(today.getFullYear(), dateMatch[1], dateMatch[2]);
+        }
+      }
+      return result;
+    }
+
+    function applyRestNoteDraft() {
+      const parsed = parseRestNote(els.restNote.value);
+      if (parsed.personId) els.restStaff.value = parsed.personId;
+      if (parsed.date) els.restDate.value = parsed.date;
+      if (parsed.hours && parsed.hours >= 0.5 && parsed.hours <= 8 && parsed.hours % 0.5 === 0) {
+        els.restHours.value = formatNum(parsed.hours);
+      }
+      return parsed;
+    }
+
+    function normalizeRestNote(note, hours, date) {
+      const hourText = formatNum(hours);
+      const text = String(note || "").trim();
+      const dateText = formatChineseDate(date);
+      if (!text) return `${dateText}调休 ${hourText} 小时`;
+      if (/\d+(?:\.\d+)?\s*小时/.test(text)) {
+        return text.replace(/\d+(?:\.\d+)?\s*小时/g, `${hourText} 小时`);
+      }
+      return `${text}（${hourText} 小时）`;
+    }
+
+    function updateStaff(id, key, value) {
+      const person = staffById(id);
+      if (!person) return;
+      person[key] = key === "prevBalance" ? Number(value || 0) : key === "paused" ? !!value : value;
+      if (["name", "role", "desc"].includes(key)) state.rulesText = syncPersonalRulesToRulesText(state.rulesText);
+      render();
+    }
+
+    function setStaffField(id, key, value) {
+      const person = staffById(id);
+      if (!person) return;
+      person[key] = key === "prevBalance" ? Number(value || 0) : key === "paused" ? !!value : value;
+      if (["name", "role", "desc"].includes(key)) {
+        state.rulesText = syncPersonalRulesToRulesText(state.rulesText);
+        if (els.rulesText) els.rulesText.value = state.rulesText;
+      }
+      saveState();
+    }
+
+    async function unlockWithPassword() {
+      const username = String(els.usernameInput.value || "").trim();
+      const password = String(els.passwordInput.value || "");
+      if (!username || !password) {
+        alert("请输入用户名和密码。");
+        return;
+      }
+      if (!canUseMysqlSync()) {
+        alert("当前浏览器不支持登录请求。");
+        return;
+      }
+      try {
+        els.unlockBtn.disabled = true;
+        const response = await fetch(mysqlApiUrl("/api/login"), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload?.token) {
+          alert(payload?.error || "登录失败");
+          return;
+        }
+        setAuthSession(payload);
+        els.passwordInput.value = "";
+        await loadStateFromMysql();
+        render();
+      } catch (error) {
+        console.warn("登录失败", error);
+        alert("登录失败，请确认后端服务已启动。");
+      } finally {
+        els.unlockBtn.disabled = false;
+      }
+    }
+
+    els.manageUnlockBtn.addEventListener("click", () => {
+      unlockExpanded = true;
+      render();
+      window.requestAnimationFrame(() => (els.usernameInput.value ? els.passwordInput : els.usernameInput).focus());
+    });
+
+    els.unlockBtn.addEventListener("click", unlockWithPassword);
+
+    els.usernameInput.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      els.passwordInput.focus();
+    });
+
+    els.passwordInput.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      unlockWithPassword();
+    });
+
+    els.addStaffBtn.addEventListener("click", () => {
+      pushUndo();
+      state.staff.push({
+        id: uid(),
+        name: "新人员",
+        role: "线上运营",
+        desc: "",
+        workdays: ["周一", "周二", "周三", "周四", "周五"],
+        allowedShifts: { early: true, mid: true, late: true, late2: true, sat: false, sun: false },
+        prevBalance: 0,
+        paused: false
+      });
+      render();
+    });
+
+    els.undoBtn.addEventListener("click", () => {
+      undoLastAction();
+    });
+
+    els.lockBtn.addEventListener("click", () => {
+      const token = authToken();
+      if (token) {
+        fetch(mysqlApiUrl("/api/logout"), {
+          method: "POST",
+          headers: authHeaders()
+        }).catch(error => console.warn("退出登录失败", error));
+      }
+      clearAuthSession();
+      render();
+    });
+
+    els.syncRulesBtn.addEventListener("click", () => {
+      if (!state.unlocked) return;
+      pushUndo();
+      state.rulesText = ensureRulesTextHasCurrentDefaults(els.rulesText.value || state.rulesText || defaultRulesText());
+      state.rulesText = syncPersonalRulesToRulesText(state.rulesText);
+      els.rulesText.value = state.rulesText;
+      saveState();
+      render();
+      alert("已按当前页面展示内容更新整体排班规则。");
+    });
+
+    els.autoScheduleBtn.addEventListener("click", () => {
+      if (!state.unlocked) return;
+      state.rulesText = ensureRulesTextHasCurrentDefaults(els.rulesText.value || state.rulesText || defaultRulesText());
+      if (!state.rulesText.includes(PERSONAL_RULES_START)) state.rulesText = syncPersonalRulesToRulesText(state.rulesText);
+      els.rulesText.value = state.rulesText;
+      saveState();
+      const message = `将自动填写 ${state.month} 未过去日期的排班；已经过去的日期不会变更。是否继续？`;
+      if (!confirm(message)) return;
+      pushUndo();
+      if (state.month === "2026-06" && importJune2026DataIfNeeded(false)) {
+        render();
+        alert("已加入 2026 年 6 月排班表数据。");
+        return;
+      }
+      const result = autoScheduleMonth();
+      render();
+      alert(`已完成自动排班：共填写 ${result.days} 天。`);
+    });
+
+    els.summaryStrip.addEventListener("click", event => {
+      if (event.target.closest('[data-action="open-rest"]')) {
+        openRestOverlay();
+        return;
+      }
+      if (!event.target.closest('[data-action="toggle-risk-list"]')) return;
+      riskListExpanded = !riskListExpanded;
+      render();
+    });
+
+    els.staffList.addEventListener("input", event => {
+      if (!state.unlocked) return;
+      const target = event.target;
+      const id = target.dataset.id;
+      if (target.dataset.action === "staff-name") setStaffField(id, "name", target.value);
+      if (target.dataset.action === "staff-prev") setStaffField(id, "prevBalance", target.value);
+      if (target.dataset.action === "staff-desc") setStaffField(id, "desc", target.value);
+    });
+
+    els.staffList.addEventListener("change", event => {
+      if (!state.unlocked) return;
+      const target = event.target;
+      if (target.dataset.action === "staff-name") {
+        editingStaffNameId = null;
+        updateStaff(target.dataset.id, "name", target.value);
+      }
+      if (target.dataset.action === "staff-prev") updateStaff(target.dataset.id, "prevBalance", target.value);
+      if (target.dataset.action === "staff-desc") {
+        editingStaffDescId = null;
+        updateStaff(target.dataset.id, "desc", target.value);
+      }
+      if (target.dataset.action === "staff-role") {
+        editingStaffRoleId = null;
+        updateStaff(target.dataset.id, "role", target.value);
+      }
+      if (target.dataset.action === "staff-allowed-shift") {
+        const person = staffById(target.dataset.id);
+        if (!person) return;
+        pushUndo();
+        person.allowedShifts = normalizeAllowedShifts(person.allowedShifts, person);
+        person.allowedShifts[target.dataset.shift] = target.checked;
+        state.rulesText = syncPersonalRulesToRulesText(state.rulesText);
+        render();
+      }
+      if (target.dataset.action === "staff-paused") updateStaff(target.dataset.id, "paused", target.checked);
+      if (target.dataset.action === "staff-workday") {
+        const person = staffById(target.dataset.id);
+        if (!person) return;
+        pushUndo();
+        if (!Array.isArray(person.workdays)) person.workdays = [];
+        if (target.checked && !person.workdays.includes(target.dataset.day)) {
+          person.workdays.push(target.dataset.day);
+        }
+        if (!target.checked) {
+          person.workdays = person.workdays.filter(day => day !== target.dataset.day);
+        }
+        render();
+      }
+    });
+
+    els.staffList.addEventListener("keydown", event => {
+      if (!state.unlocked || !["staff-name", "staff-desc", "staff-role"].includes(event.target.dataset.action)) return;
+      if (event.key !== "Enter" && event.key !== "Escape") return;
+      event.preventDefault();
+      editingStaffNameId = null;
+      editingStaffDescId = null;
+      editingStaffRoleId = null;
+      render();
+    });
+
+    els.staffList.addEventListener("focusout", event => {
+      if (!state.unlocked || !["staff-name", "staff-desc", "staff-role"].includes(event.target.dataset.action)) return;
+      window.setTimeout(() => {
+        const activeEditor = els.staffList.querySelector('[data-action="staff-name"]:focus, [data-action="staff-desc"]:focus, [data-action="staff-role"]:focus');
+        if (activeEditor) return;
+        editingStaffNameId = null;
+        editingStaffDescId = null;
+        editingStaffRoleId = null;
+        render();
+      }, 0);
+    });
+
+    els.staffList.addEventListener("click", event => {
+      const filterChip = event.target.closest('[data-action="staff-filter"]');
+      if (filterChip) {
+        staffFilter = filterChip.dataset.filter || "全部";
+        editingStaffNameId = null;
+        editingStaffDescId = null;
+        editingStaffRoleId = null;
+        render();
+        return;
+      }
+      const editField = event.target.closest('[data-action="edit-staff-name"], [data-action="edit-staff-desc"], [data-action="edit-staff-role"]');
+      if (editField && state.unlocked) {
+        pushUndo();
+        editingStaffNameId = editField.dataset.action === "edit-staff-name" ? editField.dataset.id : null;
+        editingStaffDescId = editField.dataset.action === "edit-staff-desc" ? editField.dataset.id : null;
+        editingStaffRoleId = editField.dataset.action === "edit-staff-role" ? editField.dataset.id : null;
+        render();
+        window.requestAnimationFrame(() => {
+          const action = editField.dataset.action.replace("edit-", "");
+          const editor = els.staffList.querySelector(`[data-action="${action}"][data-id="${editField.dataset.id}"]`);
+          if (editor) {
+            editor.focus();
+            if (typeof editor.select === "function") editor.select();
+          }
+        });
+        return;
+      }
+      const button = event.target.closest("button");
+      if (!button || !state.unlocked) return;
+      if (button.dataset.action === "staff-toggle-paused") {
+        const person = staffById(button.dataset.id);
+        if (!person) return;
+        pushUndo();
+        updateStaff(person.id, "paused", !person.paused);
+        return;
+      }
+      if (button.dataset.action === "staff-delete" && confirm("确定删除该人员吗？相关排班和调休也会移除。")) {
+        const id = button.dataset.id;
+        pushUndo();
+        state.staff = state.staff.filter(person => person.id !== id);
+        state.rests = state.rests.filter(rest => rest.personId !== id);
+        Object.values(state.assignments).forEach(day => {
+          shifts.forEach(shift => {
+            day[shift] = (day[shift] || []).filter(personId => personId !== id);
+          });
+        });
+        render();
+      }
+    });
+
+    els.showDesc.addEventListener("change", () => {
+      pushUndo();
+      state.showDesc = els.showDesc.checked;
+      render();
+    });
+
+    function renderYearMonthOptions() {
+      const currentYear = Number(currentMonth().slice(0, 4));
+      const selectedYear = Number((state.month || currentMonth()).slice(0, 4));
+      const years = [];
+      for (let year = currentYear - 2; year <= currentYear + 2; year += 1) years.push(year);
+      if (!years.includes(selectedYear)) years.push(selectedYear);
+      years.sort((a, b) => a - b);
+      els.yearSelect.innerHTML = years.map(year => `<option value="${year}">${year}年</option>`).join("");
+      els.monthSelect.innerHTML = Array.from({ length: 12 }, (_, index) => {
+        const month = String(index + 1).padStart(2, "0");
+        return `<option value="${month}">${index + 1}月</option>`;
+      }).join("");
+    }
+
+    function syncYearMonthControls() {
+      renderYearMonthOptions();
+      const [year, month] = (state.month || currentMonth()).split("-");
+      els.yearSelect.value = year;
+      els.monthSelect.value = month;
+      els.monthInput.value = state.month || currentMonth();
+    }
+
+    function applyYearMonthSelection() {
+      const year = els.yearSelect.value || currentMonth().slice(0, 4);
+      const month = els.monthSelect.value || currentMonth().slice(5, 7);
+      state.month = `${year}-${month}`;
+      if (!state.assignDate.startsWith(state.month)) state.assignDate = `${state.month}-01`;
+      render();
+    }
+
+    els.yearSelect.addEventListener("change", applyYearMonthSelection);
+    els.monthSelect.addEventListener("change", applyYearMonthSelection);
+
+    els.monthInput.addEventListener("change", () => {
+      state.month = els.monthInput.value || currentMonth();
+      if (!state.assignDate.startsWith(state.month)) state.assignDate = `${state.month}-01`;
+      render();
+    });
+
+    els.assignDate.addEventListener("change", () => {
+      state.assignDate = els.assignDate.value || `${state.month}-01`;
+      state.month = state.assignDate.slice(0, 7);
+      render();
+    });
+
+    els.scheduleTable.addEventListener("click", event => {
+      if (event.target.closest("[data-action='edit-duty-shift']")) return;
+      const editorCell = event.target.closest("[data-action='open-duty-editor']");
+      if (editorCell) {
+        const date = editorCell.dataset.date;
+        const personId = editorCell.dataset.person;
+        if (date && personId && canEditDutyDate(date)) {
+          editingDutyCell = { date, personId };
+          state.assignDate = date;
+          state.month = date.slice(0, 7);
+          render();
+          const select = els.scheduleTable.querySelector(`[data-action="edit-duty-shift"][data-date="${date}"][data-person="${personId}"]`);
+          if (select) select.focus();
+          return;
+        }
+      }
+      const cell = event.target.closest("[data-date]");
+      if (!cell) return;
+      editingDutyCell = null;
+      state.assignDate = cell.dataset.date;
+      state.month = state.assignDate.slice(0, 7);
+      render();
+    });
+
+    els.scheduleTable.addEventListener("change", event => {
+      const target = event.target;
+      if (target.dataset.action !== "edit-duty-shift") return;
+      const date = target.dataset.date;
+      const personId = target.dataset.person;
+      const shift = target.value;
+      if (!date || !personId || !canEditDutyDate(date)) {
+        editingDutyCell = null;
+        render();
+        return;
+      }
+      const person = staffById(personId);
+      const dayAssign = assignmentFor(date);
+      const currentShift = shifts.find(item => (dayAssign[item] || []).includes(personId)) || "";
+      const nextShift = editableShiftsForDate(date).includes(shift) ? shift : "";
+      if (nextShift === currentShift) {
+        editingDutyCell = null;
+        render();
+        return;
+      }
+      pushUndo();
+      shifts.forEach(item => {
+        dayAssign[item] = (dayAssign[item] || []).filter(id => id !== personId);
+      });
+      if (nextShift) {
+        dayAssign[nextShift] = [...(dayAssign[nextShift] || []), personId];
+      }
+      state.assignDate = date;
+      state.month = date.slice(0, 7);
+      editingDutyCell = null;
+      window.clearTimeout(mysqlSyncTimer);
+      pendingScheduleDbSave = true;
+      pendingScheduleSaveDetails.push({
+        date,
+        person: person?.name || "未知人员",
+        from: currentShift || "无",
+        to: nextShift || "清空"
+      });
+      render({ syncMysql: false });
+    });
+
+    els.confirmScheduleSaveBtn.addEventListener("click", async () => {
+      if (!pendingScheduleDbSave) return;
+      const count = pendingScheduleSaveDetails.length;
+      const preview = pendingScheduleSaveDetails
+        .slice(-5)
+        .map(item => `${item.date} ${item.person}: ${item.from} → ${item.to}`)
+        .join("\n");
+      const message = `确认调整排班并保存到数据库吗？\n\n${preview}${count > 5 ? `\n等 ${count} 条调整` : ""}`;
+      if (!confirm(message)) return;
+      els.confirmScheduleSaveBtn.disabled = true;
+      window.clearTimeout(mysqlSyncTimer);
+      const saved = await saveStateToMysql({ ...state, unlocked: false });
+      if (saved) {
+        pendingScheduleDbSave = false;
+        pendingScheduleSaveDetails = [];
+        render({ syncMysql: false });
+        alert("排班调整已保存到数据库。");
+      } else {
+        render({ syncMysql: false });
+        alert("数据库写入失败，请确认同步服务和 MySQL 已启动；当前调整已保留在本地。");
+      }
+    });
+
+    els.scheduleTable.addEventListener("focusout", event => {
+      if (event.target.dataset.action !== "edit-duty-shift") return;
+      window.setTimeout(() => {
+        if (!els.scheduleTable.contains(document.activeElement)) {
+          editingDutyCell = null;
+          render();
+        }
+      }, 120);
+    });
+
+    els.addRestBtn.addEventListener("click", () => {
+      const parsedRestNote = applyRestNoteDraft();
+      const personId = els.restStaff.value;
+      const date = parsedRestNote.date || els.restDate.value || state.assignDate;
+      const hours = Number(parsedRestNote.hours || els.restHours.value);
+      if (!personId || !date || hours < 0.5 || hours > 8 || hours % 0.5 !== 0) {
+        alert("请选择人员、日期，并输入 0.5 到 8 之间且为 0.5 倍数的调休小时。");
+        return;
+      }
+      pushUndo();
+      state.rests.push({ id: uid(), personId, date, hours, note: normalizeRestNote(els.restNote.value, hours, date) });
+      state.month = date.slice(0, 7);
+      els.restNote.value = "";
+      render();
+      closeRestOverlay();
+    });
+
+    els.restNote.addEventListener("input", applyRestNoteDraft);
+    els.restNote.addEventListener("change", applyRestNoteDraft);
+
+    els.clearRestBtn.addEventListener("click", () => {
+      restListVisible = !restListVisible;
+      renderRestOptions();
+    });
+
+    els.restList.addEventListener("click", event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.action === "rest-delete") {
+        pushUndo();
+        state.rests = state.rests.filter(rest => rest.id !== button.dataset.id);
+        render();
+      }
+    });
+
+    function openRestOverlay() {
+      els.restDate.value = state.assignDate || `${state.month}-01`;
+      els.restOverlay.classList.add("open");
+      els.restOverlay.setAttribute("aria-hidden", "false");
+      els.toggleRestBtn.textContent = "收起";
+      window.requestAnimationFrame(() => els.restStaff.focus());
+    }
+
+    function closeRestOverlay() {
+      els.restOverlay.classList.remove("open");
+      els.restOverlay.setAttribute("aria-hidden", "true");
+    }
+
+    els.toggleRestBtn.addEventListener("click", () => {
+      closeRestOverlay();
+    });
+
+    els.restOverlay.addEventListener("click", event => {
+      if (event.target === els.restOverlay) closeRestOverlay();
+    });
+
+    els.rulesText.addEventListener("input", () => {
+      state.rulesText = els.rulesText.value;
+      saveState();
+    });
+
+    els.rulesText.addEventListener("change", () => {
+      state.rulesText = els.rulesText.value;
+      saveState();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (els.rulesText) state.rulesText = els.rulesText.value || state.rulesText;
+      saveState();
+    });
+
+    els.printBtn.addEventListener("click", () => window.print());
+
+    function downloadBlob(blob, filename) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
+        reader.onerror = () => reject(reader.error || new Error("读取文件失败"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function cleanExcelCell(value) {
+      return String(value ?? "")
+        .replace(/\u00a0/g, " ")
+        .replace(/\r/g, "\n")
+        .replace(/[ \t]+/g, " ")
+        .trim();
+    }
+
+    function parseHeaderDay(value) {
+      const text = cleanExcelCell(value).replace(/\s+/g, "");
+      const match = text.match(/^0?([1-9]|[12]\d|3[01])(?:\D|$)/);
+      return match ? Number(match[1]) : null;
+    }
+
+    function normalizeImportedShift(value) {
+      const text = cleanExcelCell(value).replace(/\s+/g, "");
+      if (!text) return "";
+      if (/晚2|晚２/.test(text)) return "晚2";
+      if (/早/.test(text)) return "早";
+      if (/中/.test(text)) return "中";
+      if (/晚/.test(text)) return "晚";
+      if (/上/.test(text)) return "上";
+      if (/下/.test(text)) return "下";
+      return "";
+    }
+
+    function parseImportedNumber(value) {
+      const text = cleanExcelCell(value);
+      const match = text.match(/-?\d+(?:\.\d+)?/);
+      return match ? Number(match[0]) : null;
+    }
+
+    function detectImportMonth(rows, filename) {
+      const source = [filename, ...rows.slice(0, 8).map(row => row.join(" "))].join(" ");
+      const match = source.match(/(20\d{2})\s*[-年/.]\s*(0?[1-9]|1[0-2])\s*(?:月)?/);
+      if (match) return `${match[1]}-${String(Number(match[2])).padStart(2, "0")}`;
+      const monthOnly = source.match(/(?:^|[^\d])(0?[1-9]|1[0-2])\s*月/);
+      if (monthOnly) {
+        const year = (state.month || currentMonth()).slice(0, 4);
+        return `${year}-${String(Number(monthOnly[1])).padStart(2, "0")}`;
+      }
+      return state.month || currentMonth();
+    }
+
+    function ensureScheduleImportPersonByName(name) {
+      let person = state.staff.find(item => item.name === name);
+      if (person) return person;
+      const role = roleForImportedPerson(name);
+      person = {
+        id: uid(),
+        name,
+        role,
+        desc: "Excel 排班导入",
+        workdays: [],
+        allowedShifts: normalizeAllowedShifts(null, { role }),
+        prevBalance: 0,
+        paused: false
+      };
+      state.staff.push(person);
+      return person;
+    }
+
+    function parseScheduleExcelRows(rows, filename) {
+      const cleanRows = rows
+        .map(row => row.map(cleanExcelCell))
+        .filter(row => row.some(Boolean));
+      let headerIndex = -1;
+      let bestDateCount = 0;
+      cleanRows.forEach((row, index) => {
+        const dateCount = row.filter(cell => parseHeaderDay(cell)).length;
+        if (dateCount > bestDateCount) {
+          bestDateCount = dateCount;
+          headerIndex = index;
+        }
+      });
+      if (headerIndex < 0 || bestDateCount < 7) {
+        throw new Error("没有识别到排班表日期表头");
+      }
+      const header = cleanRows[headerIndex];
+      const foundPersonCol = header.findIndex(cell => /人员|姓名/.test(cell));
+      const foundTypeCol = header.findIndex(cell => /类型|班次/.test(cell));
+      const personCol = foundPersonCol >= 0 ? foundPersonCol : 0;
+      const typeCol = foundTypeCol >= 0 ? foundTypeCol : -1;
+      const dateCols = header
+        .map((cell, index) => ({ index, day: parseHeaderDay(cell) }))
+        .filter(item => item.day)
+        .filter(item => item.index !== personCol && item.index !== typeCol)
+        .filter((item, index, arr) => arr.findIndex(other => other.day === item.day) === index);
+      const prevCol = header.findIndex(cell => /上月/.test(cell));
+      const month = detectImportMonth(cleanRows, filename);
+      const importedAssignments = Object.fromEntries(daysInMonth(month).map(date => [date, Object.fromEntries(shifts.map(shift => [shift, []]))]));
+      const importedPrev = {};
+      let currentName = "";
+      let dutyRows = 0;
+      let shiftCount = 0;
+
+      cleanRows.slice(headerIndex + 1).forEach(row => {
+        const nameCell = cleanExcelCell(row[personCol]);
+        const typeCell = typeCol >= 0 ? cleanExcelCell(row[typeCol]) : "值班";
+        if (nameCell && !/人员|姓名/.test(nameCell)) currentName = nameCell;
+        if (!currentName || !/值班/.test(typeCell)) return;
+        dutyRows += 1;
+        if (prevCol >= 0) {
+          const prev = parseImportedNumber(row[prevCol]);
+          if (Number.isFinite(prev)) importedPrev[currentName] = prev;
+        }
+        dateCols.forEach(({ index, day }) => {
+          const shift = normalizeImportedShift(row[index]);
+          if (!shift) return;
+          const date = `${month}-${String(day).padStart(2, "0")}`;
+          if (!importedAssignments[date]) importedAssignments[date] = Object.fromEntries(shifts.map(item => [item, []]));
+          if (!importedAssignments[date][shift].includes(currentName)) {
+            importedAssignments[date][shift].push(currentName);
+            shiftCount += 1;
+          }
+        });
+      });
+
+      if (!dutyRows || !shiftCount) {
+        throw new Error("没有识别到值班排班内容");
+      }
+      return {
+        month,
+        assignments: importedAssignments,
+        prev: importedPrev,
+        hasPrevStats: prevCol >= 0 && Object.keys(importedPrev).length > 0,
+        dutyRows,
+        shiftCount
+      };
+    }
+
+    async function importScheduleExcelFile(file) {
+      if (!file) return;
+      const base64 = await fileToBase64(file);
+      const response = await fetch(mysqlApiUrl("/api/parse-schedule-excel"), {
+        method: "POST",
+        headers: authHeaders({ "content-type": "application/json" }),
+        body: JSON.stringify({ filename: file.name, data: base64 })
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.error || "Excel 解析失败");
+      }
+      const payload = await response.json();
+      const parsed = parseScheduleExcelRows(payload.rows || [], payload.filename || file.name);
+      const prevText = parsed.hasPrevStats ? "已识别上月小时列，将按表格上月小时计算。" : "未识别上月小时列，将按系统当前数据自动计算。";
+      const message = `确认导入并覆盖 ${parsed.month} 的排班吗？\n\n将覆盖当前 ${parsed.month} 的排班表，并写入数据库。\n识别到 ${parsed.dutyRows} 名/行人员值班数据，${parsed.shiftCount} 个班次。\n${prevText}\n\n早/中/晚/晚2/上/下、值班小时、调休小时、剩余小时会由系统根据排班动态计算。`;
+      if (!confirm(message)) return;
+      pushUndo();
+      daysInMonth(parsed.month).forEach(date => {
+        const byName = parsed.assignments[date] || {};
+        state.assignments[date] = Object.fromEntries(shifts.map(shift => [
+          shift,
+          (byName[shift] || []).map(name => ensureScheduleImportPersonByName(name).id)
+        ]));
+      });
+      if (!state.importedPrevBalance || typeof state.importedPrevBalance !== "object") state.importedPrevBalance = {};
+      if (parsed.hasPrevStats) state.importedPrevBalance[parsed.month] = parsed.prev;
+      else delete state.importedPrevBalance[parsed.month];
+      state.month = parsed.month;
+      if (!state.assignDate.startsWith(parsed.month)) state.assignDate = `${parsed.month}-01`;
+      if (!Array.isArray(state.importedMonths)) state.importedMonths = [];
+      if (!state.importedMonths.includes(parsed.month)) state.importedMonths.push(parsed.month);
+      pendingScheduleDbSave = false;
+      pendingScheduleSaveDetails = [];
+      render({ syncMysql: false });
+      window.clearTimeout(mysqlSyncTimer);
+      const saved = await saveStateToMysql({ ...state, unlocked: false });
+      alert(saved ? `已导入并保存 ${parsed.month} 排班。` : "已导入到本地，但数据库写入失败，请确认同步服务和 MySQL 已启动。");
+    }
+
+    const exportShiftColors = {
+      "早": "#7ebce1",
+      "中": "#e4a5bc",
+      "晚": "#5280ac",
+      "晚2": "#b5a6d4",
+      "上": "#7fcdb8",
+      "下": "#e3b66f"
+    };
+
+    function exportScheduleExcel() {
+      const table = els.scheduleTable.querySelector("table");
+      if (!table) return;
+      const exportStyles = `
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #254e7a; }
+          table { border-collapse: collapse; }
+          th, td { border: 1px solid #eef1f5; min-width: 42px; height: 24px; text-align: center; vertical-align: middle; font-size: 12px; }
+          th, .summary-col, .sticky-name, .sticky-shift { background: #fafafc; font-weight: 700; }
+          .weekend { background: #fbf7e7; }
+          .today, .selected-date { background: #d9edf7; }
+          .invalid-day, .warn-cell { background: #f8dde8; color: #c9779b; }
+          .shift-mark { display: inline-block; min-width: 24px; padding: 2px 7px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 11px; line-height: 16px; text-align: center; white-space: nowrap; }
+          .mark-早 { background: ${exportShiftColors["早"]}; }
+          .mark-中 { background: ${exportShiftColors["中"]}; }
+          .mark-晚 { background: ${exportShiftColors["晚"]}; }
+          .mark-晚2 { background: ${exportShiftColors["晚2"]}; }
+          .mark-上 { background: ${exportShiftColors["上"]}; }
+          .mark-下 { background: ${exportShiftColors["下"]}; }
+        </style>`;
+      const html = `<!doctype html><html><head><meta charset="utf-8">${exportStyles}</head><body>${table.outerHTML}</body></html>`;
+      downloadBlob(new Blob(["\ufeff", html], { type: "application/vnd.ms-excel" }), `排班表_${state.month}.xls`);
+    }
+
+    function drawRoundRect(ctx, x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + width - r, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+      ctx.lineTo(x + width, y + height - r);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+      ctx.lineTo(x + r, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function exportShiftMarksForCell(cell) {
+      const domMarks = Array.from(cell.querySelectorAll(".shift-mark"))
+        .map(mark => (mark.textContent || "").trim())
+        .filter(shift => exportShiftColors[shift]);
+      if (domMarks.length) return domMarks;
+      if (!cell.classList.contains("date-cell") || cell.tagName === "TH") return [];
+      const rawText = (cell.innerText || cell.textContent || "")
+        .trim()
+        .replace(/\s+/g, "");
+      return exportShiftColors[rawText] ? [rawText] : [];
+    }
+
+    async function createScheduleCanvas() {
+          editingDutyCell = null;
+          render();
+          const table = els.scheduleTable.querySelector("table");
+          if (!table) return null;
+          els.scheduleTable.scrollLeft = 0;
+          els.scheduleTable.scrollTop = 0;
+          await new Promise(resolve => requestAnimationFrame(resolve));
+    
+          const clone = table.cloneNode(true);
+          clone.querySelectorAll("select").forEach(select => {
+            const span = document.createElement("span");
+            span.textContent = select.value || "";
+            select.replaceWith(span);
+          });
+          clone.querySelectorAll("th,td").forEach(cell => {
+            cell.style.position = "static";
+            cell.style.left = "auto";
+            cell.style.top = "auto";
+            cell.style.boxShadow = "none";
+          });
+          const sandbox = document.createElement("div");
+          sandbox.style.cssText = "position:absolute;left:-100000px;top:0;background:#fff;padding:0;z-index:-1;";
+          sandbox.appendChild(clone);
+          document.body.appendChild(sandbox);
+          await new Promise(resolve => requestAnimationFrame(resolve));
+    
+          const padding = 18;
+          const titleHeight = 38;
+          const width = Math.ceil(clone.offsetWidth + padding * 2);
+          const height = Math.ceil(clone.offsetHeight + padding * 2 + titleHeight);
+          const canvas = document.createElement("canvas");
+          const ratio = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.ceil(width * ratio);
+          canvas.height = Math.ceil(height * ratio);
+          canvas.style.width = "" + width + "px";
+          canvas.style.height = "" + height + "px";
+          const ctx = canvas.getContext("2d");
+          ctx.scale(ratio, ratio);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, width, height);
+          ctx.fillStyle = "#1d1d1f";
+          ctx.font = "700 18px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.textBaseline = "top";
+          ctx.fillText(state.month + " 排班表", padding, padding);
+          ctx.fillStyle = "#6e6e73";
+          ctx.font = "500 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText("导出时间：" + new Date().toLocaleString("zh-CN", { hour12: false }), padding + 130, padding + 3);
+    
+          const originX = padding;
+          const originY = padding + titleHeight;
+          Array.from(clone.querySelectorAll("th,td")).forEach(cell => {
+            const x = Math.round(originX + cell.offsetLeft);
+            const y = Math.round(originY + cell.offsetTop);
+            const w = Math.round(cell.offsetWidth);
+            const h = Math.round(cell.offsetHeight);
+            ctx.fillStyle = cell.classList.contains("invalid-day")
+              ? "#f8dde8"
+              : cell.classList.contains("today")
+                ? "#d9edf7"
+                : cell.classList.contains("selected-date")
+                  ? "#cfe6f3"
+                  : cell.classList.contains("weekend")
+                    ? "#fbf7e7"
+                    : cell.tagName === "TH" || cell.classList.contains("summary-col")
+                      ? "#fafafc"
+                      : "#ffffff";
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = "#eef1f5";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+            if (cell.classList.contains("invalid-day") || cell.classList.contains("warn-cell")) {
+              ctx.fillStyle = "rgba(201,119,155,0.46)";
+              ctx.fillRect(x, y + h - 3, w, 3);
+            }
+            if (cell.classList.contains("today")) {
+              ctx.strokeStyle = "rgba(126,188,225,0.78)";
+              ctx.lineWidth = 2;
+              ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+            }
+            const shiftMarks = exportShiftMarksForCell(cell);
+            if (shiftMarks.length) {
+              const pillH = 18;
+              const gap = 4;
+              ctx.font = "700 10.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+              const widths = shiftMarks.map(shift => Math.max(22, Math.ceil(ctx.measureText(shift).width + 12)));
+              const totalW = widths.reduce((sum, item) => sum + item, 0) + gap * (widths.length - 1);
+              let pillX = x + Math.max(2, (w - totalW) / 2);
+              const pillY = y + (h - pillH) / 2;
+              shiftMarks.forEach((shift, index) => {
+                const pillW = widths[index];
+                ctx.fillStyle = exportShiftColors[shift];
+                drawRoundRect(ctx, pillX, pillY, pillW, pillH, 9);
+                ctx.fill();
+                ctx.fillStyle = "#ffffff";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(shift, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+                pillX += pillW + gap;
+              });
+              return;
+            }
+            const text = (cell.innerText || cell.textContent || "").trim();
+            if (!text) return;
+            const isHead = cell.tagName === "TH" || cell.classList.contains("sticky-name") || cell.classList.contains("sticky-shift") || cell.classList.contains("summary-col");
+            ctx.fillStyle = cell.classList.contains("warn-cell") || cell.classList.contains("invalid-day") ? "#c9779b" : "#254e7a";
+            ctx.font = (isHead ? "700" : "500") + " " + (cell.classList.contains("summary-col") ? 10 : 11) + "px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const lines = text.split(/\s*\n\s*/).filter(Boolean).slice(0, 3);
+            const lineHeight = cell.classList.contains("summary-col") ? 11 : 13;
+            const startY = y + h / 2 - ((lines.length - 1) * lineHeight) / 2;
+            lines.forEach((line, index) => {
+              ctx.fillText(line.slice(0, 14), x + w / 2, startY + index * lineHeight);
+            });
+          });
+          sandbox.remove();
+          return canvas;
+        }
+
+    async function exportSchedulePdf() {
+          const canvas = await createScheduleCanvas();
+          if (!canvas) return;
+          const dataUrl = canvas.toDataURL("image/png");
+          const printWindow = window.open("", "_blank");
+          if (!printWindow) {
+            alert("浏览器阻止了 PDF 打印窗口，请允许弹出窗口后重试。");
+            return;
+          }
+          printWindow.document.write('<!doctype html><html><head><meta charset="utf-8"><title>排班表_' + state.month + '</title><style>@page{size:A4 landscape;margin:8mm;}html,body{margin:0;background:#fff;}img{display:block;width:100%;height:auto;}</style></head><body><img src="' + dataUrl + '" onload="setTimeout(()=>{window.print();},120)"></body></html>');
+          printWindow.document.close();
+        }
+
+    async function exportSchedulePng() {
+          const canvas = await createScheduleCanvas();
+          if (!canvas) return;
+          canvas.toBlob(blob => {
+            if (!blob) {
+              alert("导出 PNG 失败，请尝试导出 PDF。");
+              return;
+            }
+            downloadBlob(blob, "排班表_" + state.month + ".png");
+          }, "image/png");
+        }
+
+    function closeExportMenu() {
+      els.exportMenu.classList.remove("open");
+      els.exportMenuBtn.setAttribute("aria-expanded", "false");
+    }
+
+    els.exportMenuBtn.addEventListener("click", event => {
+      event.stopPropagation();
+      const open = !els.exportMenu.classList.contains("open");
+      els.exportMenu.classList.toggle("open", open);
+      els.exportMenuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+
+    els.importExcelBtn.addEventListener("click", () => {
+      els.importExcelInput.value = "";
+      els.importExcelInput.click();
+    });
+
+    els.importExcelInput.addEventListener("change", async () => {
+      const file = els.importExcelInput.files?.[0];
+      if (!file) return;
+      els.importExcelBtn.disabled = true;
+      els.importExcelBtn.textContent = "导入中";
+      try {
+        await importScheduleExcelFile(file);
+      } catch (error) {
+        console.warn("导入 Excel 失败", error);
+        alert(error.message || "导入 Excel 失败，请确认文件格式是否正确。");
+      } finally {
+        els.importExcelBtn.disabled = false;
+        els.importExcelBtn.textContent = "导入";
+        els.importExcelInput.value = "";
+      }
+    });
+
+    document.addEventListener("click", event => {
+      if (!els.exportMenu.contains(event.target)) closeExportMenu();
+    });
+
+    els.exportExcelBtn.addEventListener("click", () => {
+      closeExportMenu();
+      exportScheduleExcel();
+    });
+    els.exportPdfBtn.addEventListener("click", () => {
+      closeExportMenu();
+      exportSchedulePdf();
+    });
+    els.exportPngBtn.addEventListener("click", () => {
+      closeExportMenu();
+      exportSchedulePng().catch(() => alert("导出 PNG 失败，请尝试导出 PDF。"));
+    });
+
+    window.addEventListener("resize", () => {
+      if (!state.unlocked) return;
+      window.clearTimeout(window.trendChartResizeTimer);
+      window.trendChartResizeTimer = window.setTimeout(renderTrendChart, 120);
+    });
+
+    els.resetBtn.addEventListener("click", () => {
+      if (!state.unlocked) {
+        alert("请先登录后再清空数据。");
+        return;
+      }
+      if (!confirm("确定清空所有人员、排班和调休数据吗？")) return;
+      pushUndo();
+      localStorage.removeItem(STORE_KEY);
+      state.staff = [];
+      state.assignments = {};
+      state.rests = [];
+      state.month = currentMonth();
+      state.assignDate = todayISO();
+      loadState();
+      render();
+    });
+
+    loadState();
+    render();
+    loadStateFromMysql().then(() => restoreAuthSession());
+  </script>
+</body>
+</html>
